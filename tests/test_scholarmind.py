@@ -1,0 +1,158 @@
+"""End-to-end automated test suite for ScholarMind AI."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from scholarmind.agents.graph import get_graph_mermaid, run_research_pipeline
+from scholarmind.api.server import create_app
+from scholarmind.config import Settings
+from scholarmind.rag.pdf_loader import load_and_chunk_pdf
+from scholarmind.rag.rag_chain import answer_question
+from scholarmind.rag.vector_store import HybridPersistentVectorStore
+
+SAMPLE_DIR = Path(__file__).resolve().parents[1] / "data" / "sample_papers"
+
+
+@pytest.fixture()
+def isolated_settings(tmp_path: Path) -> Settings:
+    """Provide isolated data/vector directories per test run."""
+    data_dir = tmp_path / "data"
+    vector_dir = data_dir / "vectorstore"
+    cfg = Settings(
+        scholarmind_llm_provider="local",
+        scholarmind_data_dir=str(data_dir),
+        scholarmind_vector_dir=str(vector_dir),
+    )
+    cfg.ensure_directories()
+    # Copy sample PDFs into isolated sample_papers dir
+    for pdf in SAMPLE_DIR.glob("*.pdf"):
+        (cfg.sample_papers_path / pdf.name).write_bytes(pdf.read_bytes())
+    return cfg
+
+
+def test_pdf_loader_and_chunking() -> None:
+    pdfs = sorted(SAMPLE_DIR.glob("*.pdf"))
+    assert len(pdfs) == 3
+    extracted = load_and_chunk_pdf(pdfs[0])
+    assert extracted.num_pages >= 2
+    assert len(extracted.chunks) >= 2
+    assert all("page" in c.metadata and "source" in c.metadata for c in extracted.chunks)
+
+
+def test_vector_store_ingest_persist_and_search(isolated_settings: Settings) -> None:
+    store = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
+    sample_pdf = sorted(isolated_settings.sample_papers_path.glob("*.pdf"))[0]
+
+    info1 = store.ingest_pdf(sample_pdf)
+    info2 = store.ingest_pdf(sample_pdf)  # Deduplication check
+    assert info1.doc_id == info2.doc_id
+    assert store.stats()["total_documents"] == 1
+
+    # Reload from disk
+    reloaded = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
+    assert reloaded.stats()["total_documents"] == 1
+    results = reloaded.similarity_search_with_score("Hybrid RAG Recall@5 faithfulness", k=3)
+    assert len(results) >= 1
+    assert results[0][1] > 0.0
+
+    assert reloaded.delete_document(info1.doc_id) is True
+    assert reloaded.stats()["total_documents"] == 0
+
+
+def test_rag_answer_with_citations(isolated_settings: Settings) -> None:
+    store = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
+    for pdf in sorted(isolated_settings.sample_papers_path.glob("*.pdf")):
+        store.ingest_pdf(pdf)
+
+    ans = answer_question(
+        "Comment fonctionne la boucle de réflexion conditionnelle dans LangGraph ?",
+        top_k=4,
+        preferred_provider="local",
+        vector_store=store,
+        settings=isolated_settings,
+    )
+    assert ans.answer
+    assert len(ans.citations) >= 1
+    assert ans.provider is not None and ans.provider.mode == "local"
+
+
+def test_langgraph_multi_agent_pipeline(isolated_settings: Settings) -> None:
+    store = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
+    for pdf in sorted(isolated_settings.sample_papers_path.glob("*.pdf")):
+        store.ingest_pdf(pdf)
+
+    mermaid = get_graph_mermaid(settings=isolated_settings)
+    assert "supervisor" in mermaid
+    assert "report_writer" in mermaid
+
+    result = run_research_pipeline(
+        topic="Hybrid RAG and LangGraph Multi-Agent Systems",
+        mode="hybrid",
+        preferred_provider="local",
+        thread_id="pytest-thread-1",
+        vector_store=store,
+        settings=isolated_settings,
+    )
+    assert len(result["trace"]) >= 5
+    assert len(result["comparative_rows"]) >= 1
+    assert "## Tableau Comparatif" in result["final_report_md"]
+    pdf_path = Path(result["report_pdf_path"])
+    assert pdf_path.exists() and pdf_path.stat().st_size > 1000
+
+
+def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:
+    app = create_app(settings=isolated_settings)
+    client = TestClient(app)
+
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "ScholarMind AI" in home.text
+
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+    load_res = client.post("/api/v1/documents/load-samples")
+    assert load_res.status_code == 200
+    assert load_res.json()["stats"]["total_documents"] == 3
+
+    rag_res = client.post(
+        "/api/v1/rag/ask",
+        json={"question": "Quelles sont les métriques Hybrid RAG ?", "top_k": 3, "preferred_provider": "local"},
+    )
+    assert rag_res.status_code == 200
+    assert len(rag_res.json()["citations"]) >= 1
+
+    agent_res = client.post(
+        "/api/v1/agents/research",
+        json={"topic": "RAG and LangGraph", "mode": "pdf_only", "preferred_provider": "local"},
+    )
+    assert agent_res.status_code == 200
+    pdf_url = agent_res.json()["report_pdf_url"]
+    assert pdf_url.startswith("/api/v1/reports/")
+    assert client.get(pdf_url).status_code == 200
+
+    # n8n webhook auth failure on invalid secret
+    bad_n8n = client.post(
+        "/api/v1/veille/webhook",
+        json={"topics": ["RAG"], "trigger_source": "n8n_scheduled_workflow", "preferred_provider": "local"},
+        headers={"x-n8n-secret": "wrong-secret"},
+    )
+    assert bad_n8n.status_code == 401
+
+    # Valid n8n webhook execution
+    ok_n8n = client.post(
+        "/api/v1/veille/webhook",
+        json={"topics": ["RAG", "LangGraph"], "trigger_source": "n8n_scheduled_workflow", "preferred_provider": "local"},
+        headers={"x-n8n-secret": isolated_settings.n8n_webhook_secret},
+    )
+    assert ok_n8n.status_code == 200
+    assert ok_n8n.json()["digest_id"].startswith("digest_")
+
+    wf_res = client.get("/api/v1/veille/workflow-json")
+    assert wf_res.status_code == 200
+    assert "nodes" in wf_res.json()

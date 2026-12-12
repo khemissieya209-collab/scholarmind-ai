@@ -1,0 +1,133 @@
+{
+  "name": "ScholarMind AI — Veille Technologique Quotidienne (Projet 17)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-daily-watch",
+      "name": "Déclencheur Quotidien (08:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://export.arxiv.org/api/query?search_query=all:RAG+OR+all:LangGraph&max_results=5&sortBy=submittedDate&sortOrder=descending",
+        "options": {}
+      },
+      "id": "arxiv-fetch",
+      "name": "Collecte Flux arXiv",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 220]
+    },
+    {
+      "parameters": {
+        "url": "https://hn.algolia.com/api/v1/search_by_date?query=LangGraph%20OR%20RAG&tags=story&hitsPerPage=4",
+        "options": {}
+      },
+      "id": "hn-fetch",
+      "name": "Collecte HackerNews IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/v1/veille/webhook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "scholarmind-dev-secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"topics\": [\"RAG\", \"LangGraph\", \"Multi-Agent Systems\"],\n  \"trigger_source\": \"n8n_scheduled_workflow\",\n  \"preferred_provider\": \"auto\"\n}",
+        "options": {}
+      },
+      "id": "scholarmind-webhook",
+      "name": "Agent IA ScholarMind (Synthèse & Digest)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.digest_id}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "check-digest",
+      "name": "Vérifier Digest Généré",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "subject": "=Veille IA Quotidienne ScholarMind — {{$json.digest_id}}",
+        "text": "={{$json.executive_summary_md}}",
+        "options": {}
+      },
+      "id": "send-email-digest",
+      "name": "Envoyer Rapport Quotidien (Email)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1240, 260]
+    }
+  ],
+  "connections": {
+    "Déclencheur Quotidien (08:00)": {
+      "main": [
+        [
+          { "node": "Collecte Flux arXiv", "type": "main", "index": 0 },
+          { "node": "Collecte HackerNews IA", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Collecte Flux arXiv": {
+      "main": [
+        [{ "node": "Agent IA ScholarMind (Synthèse & Digest)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Collecte HackerNews IA": {
+      "main": [
+        [{ "node": "Agent IA ScholarMind (Synthèse & Digest)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Agent IA ScholarMind (Synthèse & Digest)": {
+      "main": [
+        [{ "node": "Vérifier Digest Généré", "type": "main", "index": 0 }]
+      ]
+    },
+    "Vérifier Digest Généré": {
+      "main": [
+        [{ "node": "Envoyer Rapport Quotidien (Email)", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["IA Avancée", "Veille Technologique", "ScholarMind", "LangGraph", "RAG"]
+}

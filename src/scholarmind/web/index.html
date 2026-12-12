@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScholarMind AI — Recherche Scientifique Multi-Agents, RAG & Veille n8n</title>
+  <style>
+    :root {
+      --bg-app: #0b1020;
+      --bg-sidebar: #11172b;
+      --bg-card: #161e36;
+      --bg-elevated: #1d2745;
+      --border: #2a365c;
+      --border-soft: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172042 0%, var(--bg-app) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      line-height: 1.55;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 330px;
+      min-width: 300px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 11.5px; color: var(--text-muted); }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.32);
+      color: #c7d2fe;
+      font-weight: 600;
+    }
+    .pill.cyan { background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.32); color: #a5f3fc; }
+    .pill.green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.32); color: #a7f3d0; }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.3);
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--primary-hover); }
+    .btn-accent {
+      background: linear-gradient(135deg, #0891b2, #06b6d4);
+      color: #fff;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      flex-shrink: 0;
+    }
+
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .doc-item {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .doc-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; word-break: break-word; }
+    .doc-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .icon-del {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    .icon-del:hover { color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 26px 32px;
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .topbar h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { font-size: 13.5px; color: var(--text-muted); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .metric-sub { font-size: 11.5px; color: var(--accent); margin-top: 2px; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: var(--bg-sidebar);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card h3 { font-size: 16.5px; margin-bottom: 6px; }
+    .card-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+
+    .input-row { display: flex; gap: 10px; align-items: stretch; }
+    .input-row input, .input-row select { flex: 1; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+
+    .answer-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+    .answer-box h2, .answer-box h3, .answer-box h4 { margin: 12px 0 6px; color: #e2e8f0; }
+    .answer-box ul { padding-left: 20px; margin: 8px 0; }
+    .answer-box li { margin-bottom: 4px; }
+    .answer-box table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
+    .answer-box th, .answer-box td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .answer-box th { background: var(--bg-elevated); color: #e2e8f0; }
+
+    .citations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .citation-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .citation-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #a5f3fc;
+      margin-bottom: 6px;
+    }
+    .citation-excerpt { font-size: 12px; color: var(--text-muted); }
+
+    .timeline { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .step-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    pre.code-block {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 12px;
+      overflow-x: auto;
+      color: #cbd5e1;
+      max-height: 360px;
+    }
+
+    .loader {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 980px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">SM</div>
+      <div>
+        <h1>ScholarMind AI</h1>
+        <p>Module IA Avancée · Plateforme Intégrée</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Projets Intégrés</div>
+      <div class="pill-row">
+        <span class="pill">P1 & P4 · RAG Multi-PDF</span>
+        <span class="pill cyan">P6 & P11 · Multi-Agents LangGraph</span>
+        <span class="pill green">P17 · Veille n8n</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Moteur LLM & Embeddings</div>
+      <select id="providerSelect">
+        <option value="auto">Auto (Ollama → OpenAI → Local Hybride)</option>
+        <option value="ollama">Ollama (Local)</option>
+        <option value="openai">OpenAI / API Compatible</option>
+        <option value="local">Local Hybride (Sans clé API)</option>
+      </select>
+      <div class="status-line">
+        <span class="dot" id="providerDot"></span>
+        <span id="providerStatusText">Vérification du moteur...</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Corpus PDF (RAG)</span>
+        <span id="docCountBadge" class="pill">0 PDF</span>
+      </div>
+      <input type="file" id="pdfUploadInput" accept=".pdf" multiple style="display:none" />
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('pdfUploadInput').click()">
+          + Importer des articles PDF
+        </button>
+        <button class="btn btn-secondary btn-sm" id="loadSamplesBtn" onclick="loadSamplePapers()">
+          Charger les 3 articles d'exemple
+        </button>
+      </div>
+      <div class="doc-list" id="docList"></div>
+    </div>
+
+    <div class="panel" style="font-size:12px; color:var(--text-muted);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Documentation API</span>
+        <a href="/docs" target="_blank" style="color:var(--accent); font-weight:600;">Swagger /docs ↗</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Plateforme Multi-Agents de Recherche Scientifique & Veille IA</h2>
+        <p>LangChain RAG Multi-PDF · LangGraph StateGraph (4 Agents + Critique) · Automatisation n8n</p>
+      </div>
+      <span class="pill cyan" id="backendBadge">Backend FastAPI Actif</span>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Articles Indexés</div>
+        <div class="metric-val" id="metricDocs">0</div>
+        <div class="metric-sub" id="metricChunks">0 chunks vectorisés</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Base Vectorielle</div>
+        <div class="metric-val" style="font-size:16px; margin-top:8px;" id="metricEmbed">TF-IDF</div>
+        <div class="metric-sub">Persistance disque</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Pipeline Agents</div>
+        <div class="metric-val">5 Nœuds</div>
+        <div class="metric-sub">LangGraph + MemorySaver</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Bulletins Veille</div>
+        <div class="metric-val" id="metricDigests">0</div>
+        <div class="metric-sub">Webhook n8n prêt</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('rag', this)">1. Assistant RAG Multi-PDF</button>
+      <button class="tab-btn" onclick="switchTab('agents', this)">2. Multi-Agents LangGraph</button>
+      <button class="tab-btn" onclick="switchTab('veille', this)">3. Veille Technologique & n8n</button>
+      <button class="tab-btn" onclick="switchTab('arch', this)">4. Architecture & Graphe</button>
+    </div>
+
+    <!-- TAB 1: RAG -->
+    <section id="tab-rag" class="tab-content active">
+      <div class="card">
+        <h3>Questions-Réponses Scientifiques avec Citations Traçables (Projets 1 & 4)</h3>
+        <p class="card-sub">Interrogez vos articles PDF indexés avec extraction des contributions, métriques et citations page par page.</p>
+        <div class="input-row">
+          <input type="text" id="ragQuestion" placeholder="Ex: Quelles sont les améliorations du Hybrid RAG par rapport au chunking naïf ?" />
+          <button class="btn btn-primary" id="ragAskBtn" onclick="askRAG()">Analyser & Répondre</button>
+        </div>
+        <div class="chip-row">
+          <span class="chip" onclick="setRagQuestion('Quelles sont les métriques de performance obtenues par Hybrid RAG ?')">Métriques Hybrid RAG</span>
+          <span class="chip" onclick="setRagQuestion('Comment fonctionne la boucle de réflexion conditionnelle dans LangGraph ?')">Boucle de réflexion LangGraph</span>
+          <span class="chip" onclick="setRagQuestion('Quel est le rôle du webhook FastAPI dans le pipeline de veille n8n ?')">Rôle du webhook n8n</span>
+        </div>
+        <div id="ragOutput"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MULTI-AGENTS -->
+    <section id="tab-agents" class="tab-content">
+      <div class="card">
+        <h3>Orchestration Multi-Agents LangGraph (Projets 6 & 11)</h3>
+        <p class="card-sub">
+          Agent 0 (Coordinateur) → Agent 1 (arXiv & Web) → Agent 2 (Analyste RAG PDF) → Agent 3 (Comparateur & Critique) → Agent 4 (Rapport Markdown & PDF).
+        </p>
+        <div class="input-row" style="margin-bottom:10px;">
+          <input type="text" id="researchTopic" placeholder="Sujet de recherche scientifique (ex: Retrieval-Augmented Generation and Multi-Agent Orchestration)" />
+          <select id="researchMode" style="max-width:230px;">
+            <option value="hybrid">Mode Hybride (PDF + arXiv)</option>
+            <option value="pdf_only">Corpus PDF uniquement</option>
+            <option value="web_only">Recherche Web arXiv uniquement</option>
+          </select>
+          <button class="btn btn-primary" id="runAgentsBtn" onclick="runMultiAgent()">Lancer le Graphe</button>
+        </div>
+        <div class="chip-row">
+          <span class="chip" onclick="setResearchTopic('Hybrid Retrieval-Augmented Generation and Stateful Multi-Agent Systems')">Hybrid RAG & Multi-Agents</span>
+          <span class="chip" onclick="setResearchTopic('Corrective RAG et vérification factuelle par agents critiques')">Corrective RAG & Critique</span>
+          <span class="chip" onclick="setResearchTopic('Automated Technology Watch with LLMs and n8n')">Veille Technologique IA</span>
+        </div>
+      </div>
+      <div id="agentsOutput"></div>
+    </section>
+
+    <!-- TAB 3: VEILLE & N8N -->
+    <section id="tab-veille" class="tab-content">
+      <div class="card">
+        <h3>Système Intelligent de Veille Technologique & Workflow n8n (Projet 17)</h3>
+        <p class="card-sub">
+          Collecte automatique arXiv + HackerNews, synthèse IA par thématique et exposition d'un workflow n8n importable (<code>n8n/tech_watch_workflow.json</code>).
+        </p>
+        <div class="input-row">
+          <input type="text" id="veilleTopics" value="RAG, LangGraph, Multi-Agent Systems" placeholder="Thématiques séparées par des virgules" />
+          <button class="btn btn-accent" id="runVeilleBtn" onclick="triggerVeille()">Déclencher Veille (Webhook)</button>
+          <button class="btn btn-secondary" onclick="toggleWorkflowModal()">Voir JSON n8n</button>
+        </div>
+      </div>
+      <div id="n8nJsonCard" class="card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3>Workflow n8n Importable (n8n/tech_watch_workflow.json)</h3>
+          <button class="btn btn-secondary btn-sm" onclick="downloadN8nWorkflow()">Télécharger .json</button>
+        </div>
+        <pre class="code-block" id="n8nJsonPre"></pre>
+      </div>
+      <div id="veilleOutput"></div>
+    </section>
+
+    <!-- TAB 4: ARCHITECTURE -->
+    <section id="tab-arch" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Topologie Dynamique du Graphe LangGraph</h3>
+          <p class="card-sub">Diagramme Mermaid généré directement depuis <code>compiled.get_graph().draw_mermaid()</code>.</p>
+          <div id="mermaidContainer" style="background:var(--bg-app); border:1px solid var(--border); border-radius:10px; padding:16px; overflow:auto;"></div>
+          <pre class="code-block" id="mermaidRaw" style="margin-top:12px;"></pre>
+        </div>
+        <div class="card">
+          <h3>Architecture Technique de la Plateforme</h3>
+          <p class="card-sub">Intégration modulaire des 3 projets du module IA Avancée :</p>
+          <div class="answer-box" style="margin-top:0;">
+            <ul>
+              <li><strong>Couche Ingestion & RAG (P1 & P4)</strong> : Extraction page-par-page via <em>PyMuPDF</em>, découpage sémantique <em>LangChain RecursiveCharacterTextSplitter</em>, indexation vectorielle persistante (Embeddings Ollama/OpenAI ou TF-IDF cosinus).</li>
+              <li><strong>Couche Orchestration Agentique (P6 & P11)</strong> : <em>LangGraph StateGraph</em> avec checkpointing <em>MemorySaver</em>, routage conditionnel et boucle critique bornée.</li>
+              <li><strong>Couche Automatisation (P17)</strong> : Workflow <em>n8n</em> planifié (CRON 08:00) appelant le webhook FastAPI <code>POST /api/v1/veille/webhook</code>.</li>
+              <li><strong>Couche Présentation & API</strong> : Backend <em>FastAPI</em> + Interface Web réactive + Export de rapports académiques <em>ReportLab PDF</em>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function renderMarkdown(md) {
+      const lines = String(md || '').split('\n');
+      let html = '';
+      let inList = false;
+      let inTable = false;
+
+      const inlineFmt = (txt) => esc(txt)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent)">$1</a>');
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) {
+          if (inList) { html += '</ul>'; inList = false; }
+          if (inTable) { html += '</tbody></table>'; inTable = false; }
+          continue;
+        }
+        if (line.startsWith('|')) {
+          if (/^\|[\s:\-\|]+\|$/.test(line)) continue;
+          const cells = line.split('|').slice(1, -1).map(c => c.trim());
+          if (!inTable) {
+            html += '<table><thead><tr>' + cells.map(c => `<th>${inlineFmt(c)}</th>`).join('') + '</tr></thead><tbody>';
+            inTable = true;
+          } else {
+            html += '<tr>' + cells.map(c => `<td>${inlineFmt(c)}</td>`).join('') + '</tr>';
+          }
+          continue;
+        }
+        if (inTable) { html += '</tbody></table>'; inTable = false; }
+        if (line.startsWith('### ')) { if (inList) { html += '</ul>'; inList = false; } html += `<h4>${inlineFmt(line.slice(4))}</h4>`; }
+        else if (line.startsWith('## ')) { if (inList) { html += '</ul>'; inList = false; } html += `<h3>${inlineFmt(line.slice(3))}</h3>`; }
+        else if (line.startsWith('# ')) { if (inList) { html += '</ul>'; inList = false; } html += `<h2>${inlineFmt(line.slice(2))}</h2>`; }
+        else if (line.startsWith('- ') || line.startsWith('* ')) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += `<li>${inlineFmt(line.slice(2))}</li>`;
+        } else if (line.startsWith('> ')) {
+          html += `<p style="border-left:3px solid var(--primary); padding-left:10px; color:var(--text-muted); margin:6px 0;">${inlineFmt(line.slice(2))}</p>`;
+        } else {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<p style="margin:6px 0;">${inlineFmt(line)}</p>`;
+        }
+      }
+      if (inList) html += '</ul>';
+      if (inTable) html += '</tbody></table>';
+      return html;
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'arch') loadGraphDiagram();
+      if (name === 'veille') loadVeilleHistory();
+    }
+
+    async function refreshHealthAndDocs() {
+      const provider = document.getElementById('providerSelect').value;
+      const [hRes, dRes, vRes] = await Promise.all([
+        fetch(`/api/v1/health?provider=${encodeURIComponent(provider)}`),
+        fetch('/api/v1/documents'),
+        fetch('/api/v1/veille/history')
+      ]);
+      const health = await hRes.json();
+      const docsData = await dRes.json();
+      const veilleData = await vRes.json();
+
+      document.getElementById('providerStatusText').textContent = `${health.provider.model_name} (${health.provider.mode})`;
+      document.getElementById('metricDocs').textContent = docsData.stats.total_documents;
+      document.getElementById('metricChunks').textContent = `${docsData.stats.total_chunks} chunks vectorisés`;
+      document.getElementById('metricEmbed').textContent = String(docsData.stats.embedding_backend).toUpperCase();
+      document.getElementById('metricDigests').textContent = veilleData.digests.length;
+      document.getElementById('docCountBadge').textContent = `${docsData.documents.length} PDF`;
+
+      const listEl = document.getElementById('docList');
+      if (!docsData.documents.length) {
+        listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); padding:6px 2px;">Aucun document indexé. Importez un PDF ou chargez les exemples.</div>';
+      } else {
+        listEl.innerHTML = docsData.documents.map(d => `
+          <div class="doc-item">
+            <div>
+              <div class="doc-name">${esc(d.filename)}</div>
+              <div class="doc-meta">${d.num_pages} p. · ${d.num_chunks} chunks</div>
+            </div>
+            <button class="icon-del" title="Supprimer" onclick="deleteDoc('${esc(d.doc_id)}')">✕</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    document.getElementById('providerSelect').addEventListener('change', refreshHealthAndDocs);
+
+    document.getElementById('pdfUploadInput').addEventListener('change', async (e) => {
+      const files = e.target.files;
+      if (!files.length) return;
+      const form = new FormData();
+      for (const f of files) form.append('files', f);
+      await fetch('/api/v1/documents/upload', { method: 'POST', body: form });
+      e.target.value = '';
+      await refreshHealthAndDocs();
+    });
+
+    async function loadSamplePapers() {
+      const btn = document.getElementById('loadSamplesBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Indexation...';
+      try {
+        await fetch('/api/v1/documents/load-samples', { method: 'POST' });
+        await refreshHealthAndDocs();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Charger les 3 articles d'exemple";
+      }
+    }
+
+    async function deleteDoc(docId) {
+      await fetch(`/api/v1/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+      await refreshHealthAndDocs();
+    }
+
+    function setRagQuestion(q) { document.getElementById('ragQuestion').value = q; }
+    function setResearchTopic(t) { document.getElementById('researchTopic').value = t; }
+
+    async function askRAG() {
+      const q = document.getElementById('ragQuestion').value.trim();
+      if (!q) return;
+      const btn = document.getElementById('ragAskBtn');
+      const out = document.getElementById('ragOutput');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Analyse...';
+      try {
+        const res = await fetch('/api/v1/rag/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            top_k: 5,
+            preferred_provider: document.getElementById('providerSelect').value
+          })
+        });
+        const data = await res.json();
+        const citationsHtml = (data.citations || []).map(c => `
+          <div class="citation-card">
+            <div class="citation-head">
+              <span>${esc(c.source)} · Page ${c.page}</span>
+              <span>Score ${(c.score * 100).toFixed(0)}%</span>
+            </div>
+            <div class="citation-excerpt">${esc(c.excerpt)}</div>
+          </div>
+        `).join('');
+        out.innerHTML = `
+          <div class="answer-box">${renderMarkdown(data.answer)}</div>
+          ${citationsHtml ? `<h4 style="margin-top:16px; font-size:13.5px; color:var(--text-muted);">Passages Sources Récupérés</h4><div class="citations-grid">${citationsHtml}</div>` : ''}
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyser & Répondre';
+      }
+    }
+
+    let lastReportMd = '';
+    async function runMultiAgent() {
+      const topic = document.getElementById('researchTopic').value.trim();
+      if (!topic) return;
+      const btn = document.getElementById('runAgentsBtn');
+      const out = document.getElementById('agentsOutput');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Exécution LangGraph...';
+      try {
+        const res = await fetch('/api/v1/agents/research', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic,
+            mode: document.getElementById('researchMode').value,
+            preferred_provider: document.getElementById('providerSelect').value
+          })
+        });
+        const data = await res.json();
+        lastReportMd = data.final_report_md || '';
+
+        const traceHtml = (data.trace || []).map(t => `
+          <div class="step-row">
+            <div>
+              <div style="font-weight:700; font-size:13.5px;">${esc(t.agent)}</div>
+              <div style="font-size:12.5px; color:var(--text-muted);">${esc(t.summary)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:11.5px; color:var(--text-dim);">${esc(t.timestamp)}</span>
+              <span class="step-badge">${esc(t.status)}</span>
+            </div>
+          </div>
+        `).join('');
+
+        out.innerHTML = `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3>Trace d'Exécution LangGraph</h3>
+                <p class="card-sub" style="margin-bottom:0;">Sous-requêtes : ${esc((data.sub_queries || []).join(' · '))}</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText(lastReportMd)">Copier Markdown</button>
+                ${data.report_pdf_url ? `<a class="btn btn-accent btn-sm" href="${esc(data.report_pdf_url)}" target="_blank">Télécharger Rapport PDF</a>` : ''}
+              </div>
+            </div>
+            <div class="timeline">${traceHtml}</div>
+          </div>
+          <div class="card">
+            <h3>Rapport de Synthèse Scientifique Généré</h3>
+            <div class="answer-box">${renderMarkdown(data.final_report_md)}</div>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lancer le Graphe';
+      }
+    }
+
+    async function triggerVeille() {
+      const raw = document.getElementById('veilleTopics').value;
+      const topics = raw.split(',').map(s => s.trim()).filter(Boolean);
+      const btn = document.getElementById('runVeilleBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Collecte & Synthèse...';
+      try {
+        await fetch('/api/v1/veille/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topics,
+            trigger_source: 'dashboard_simulator',
+            preferred_provider: document.getElementById('providerSelect').value
+          })
+        });
+        await loadVeilleHistory();
+        await refreshHealthAndDocs();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Déclencher Veille (Webhook)';
+      }
+    }
+
+    async function loadVeilleHistory() {
+      const res = await fetch('/api/v1/veille/history');
+      const data = await res.json();
+      const out = document.getElementById('veilleOutput');
+      if (!data.digests.length) {
+        out.innerHTML = '<div class="card"><p class="card-sub" style="margin:0;">Aucun bulletin généré pour le moment. Cliquez sur « Déclencher Veille » pour exécuter le pipeline.</p></div>';
+        return;
+      }
+      out.innerHTML = data.digests.map(d => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <h3>Bulletin ${esc(d.digest_id)}</h3>
+              <p class="card-sub" style="margin-bottom:0;">Thèmes : ${esc((d.topics || []).join(', '))} · Source : ${esc(d.trigger_source)} · ${esc(d.created_at)}</p>
+            </div>
+            <span class="pill green">${(d.items || []).length} articles collectés</span>
+          </div>
+          <div class="answer-box">${renderMarkdown(d.executive_summary_md)}</div>
+          <div class="citations-grid">
+            ${(d.items || []).slice(0, 6).map(item => `
+              <div class="citation-card">
+                <div class="citation-head">
+                  <span>${esc(item.source)}</span>
+                  <span>${esc(item.published)}</span>
+                </div>
+                <div style="font-weight:700; font-size:12.5px; margin-bottom:4px;">
+                  <a href="${esc(item.url)}" target="_blank" style="color:#e2e8f0; text-decoration:none;">${esc(item.title)} ↗</a>
+                </div>
+                <div class="citation-excerpt">${esc(item.summary)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    let cachedN8nJson = null;
+    async function toggleWorkflowModal() {
+      const card = document.getElementById('n8nJsonCard');
+      if (card.style.display === 'block') { card.style.display = 'none'; return; }
+      const res = await fetch('/api/v1/veille/workflow-json');
+      cachedN8nJson = await res.json();
+      document.getElementById('n8nJsonPre').textContent = JSON.stringify(cachedN8nJson, null, 2);
+      card.style.display = 'block';
+    }
+
+    function downloadN8nWorkflow() {
+      if (!cachedN8nJson) return;
+      const blob = new Blob([JSON.stringify(cachedN8nJson, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tech_watch_workflow.json';
+      a.click();
+    }
+
+    async function loadGraphDiagram() {
+      const res = await fetch('/api/v1/agents/graph');
+      const data = await res.json();
+      document.getElementById('mermaidRaw').textContent = data.mermaid;
+      const container = document.getElementById('mermaidContainer');
+      container.innerHTML = `
+        <svg viewBox="0 0 640 295" width="100%" style="max-width:620px; display:block; margin:auto;">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#6366f1"/>
+            </marker>
+            <marker id="arr-warn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#f59e0b"/>
+            </marker>
+          </defs>
+          <rect x="20" y="145" width="105" height="44" rx="10" fill="#1d2745" stroke="#6366f1"/>
+          <text x="72" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">Supervisor</text>
+
+          <rect x="160" y="90" width="125" height="44" rx="10" fill="#1d2745" stroke="#06b6d4"/>
+          <text x="222" y="116" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">1. Bibliographer</text>
+
+          <rect x="160" y="210" width="125" height="44" rx="10" fill="#1d2745" stroke="#06b6d4"/>
+          <text x="222" y="236" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">2. RAG Analyst</text>
+
+          <rect x="330" y="145" width="135" height="44" rx="10" fill="#1d2745" stroke="#f59e0b"/>
+          <text x="397" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">3. Comparator/Critic</text>
+
+          <rect x="505" y="145" width="115" height="44" rx="10" fill="#1d2745" stroke="#10b981"/>
+          <text x="562" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">4. Report Writer</text>
+
+          <line x1="125" y1="155" x2="158" y2="115" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="125" y1="180" x2="158" y2="228" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="222" y1="134" x2="222" y2="206" stroke="#06b6d4" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+          <line x1="285" y1="115" x2="330" y2="155" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="285" y1="230" x2="330" y2="178" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="465" y1="167" x2="501" y2="167" stroke="#10b981" stroke-width="1.8" marker-end="url(#arr)"/>
+          <path d="M 397 145 Q 235 -15 72 141" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4,4" marker-end="url(#arr-warn)"/>
+          <text x="235" y="34" fill="#fbbf24" font-size="10.5" text-anchor="middle">boucle conditionnelle si couverture insuffisante</text>
+        </svg>
+      `;
+    }
+
+    refreshHealthAndDocs();
+  </script>
+</body>
+</html>
