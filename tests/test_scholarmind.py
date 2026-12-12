@@ -55,7 +55,7 @@ def test_vector_store_ingest_persist_and_search(isolated_settings: Settings) -> 
     # Reload from disk
     reloaded = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
     assert reloaded.stats()["total_documents"] == 1
-    results = reloaded.similarity_search_with_score("Hybrid RAG Recall@5 faithfulness", k=3)
+    results = reloaded.similarity_search_with_score("parametric non-parametric memory retrieval", k=3)
     assert len(results) >= 1
     assert results[0][1] > 0.0
 
@@ -69,7 +69,7 @@ def test_rag_answer_with_citations(isolated_settings: Settings) -> None:
         store.ingest_pdf(pdf)
 
     ans = answer_question(
-        "Comment fonctionne la boucle de réflexion conditionnelle dans LangGraph ?",
+        "How does Retrieval-Augmented Generation combine parametric and non-parametric memory?",
         top_k=4,
         preferred_provider="local",
         vector_store=store,

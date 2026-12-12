@@ -6,49 +6,55 @@
   <title>ScholarMind AI — Recherche Scientifique Multi-Agents, RAG & Veille n8n</title>
   <style>
     :root {
-      --bg-app: #0b1020;
-      --bg-sidebar: #11172b;
-      --bg-card: #161e36;
-      --bg-elevated: #1d2745;
-      --border: #2a365c;
-      --border-soft: rgba(148, 163, 184, 0.14);
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --primary: #6366f1;
-      --primary-hover: #818cf8;
-      --accent: #06b6d4;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --radius: 14px;
-      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+      --bg-app: #fff6f9;
+      --bg-gradient: radial-gradient(circle at top right, #ffe4ef 0%, #fff6f9 48%, #fdf2f8 100%);
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-elevated: #fff0f6;
+      --bg-input: #fff9fb;
+      --border: #f8cce0;
+      --border-soft: rgba(236, 72, 153, 0.16);
+      --text: #3b172c;
+      --text-muted: #7a4b63;
+      --text-dim: #a1718a;
+      --primary: #ec4899;
+      --primary-deep: #db2777;
+      --primary-soft: #fce7f3;
+      --accent: #f43f5e;
+      --plum: #9333ea;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #e11d48;
+      --radius: 16px;
+      --shadow: 0 10px 28px rgba(236, 72, 153, 0.08);
+      --shadow-sm: 0 4px 12px rgba(236, 72, 153, 0.06);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #172042 0%, var(--bg-app) 45%);
+      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg-gradient);
       color: var(--text);
       min-height: 100vh;
       display: flex;
-      line-height: 1.55;
+      line-height: 1.58;
     }
 
     /* Sidebar */
     .sidebar {
-      width: 330px;
+      width: 336px;
       min-width: 300px;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       padding: 22px 18px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
       height: 100vh;
       position: sticky;
       top: 0;
       overflow-y: auto;
+      box-shadow: 4px 0 24px rgba(236, 72, 153, 0.05);
     }
 
     .brand {
@@ -59,31 +65,31 @@
       border-bottom: 1px solid var(--border-soft);
     }
     .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f472b6, #ec4899, #f43f5e);
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 17px;
       color: #fff;
-      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      box-shadow: 0 8px 20px rgba(236, 72, 153, 0.32);
     }
-    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand h1 { font-size: 17.5px; font-weight: 800; letter-spacing: -0.02em; color: #831843; }
     .brand p { font-size: 11.5px; color: var(--text-muted); }
 
     .panel {
-      background: var(--bg-card);
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
     }
     .panel-title {
-      font-size: 12px;
+      font-size: 11.5px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--text-muted);
+      color: #9d174d;
       margin-bottom: 10px;
       font-weight: 700;
       display: flex;
@@ -94,30 +100,31 @@
     .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .pill {
       font-size: 11px;
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(99, 102, 241, 0.14);
-      border: 1px solid rgba(99, 102, 241, 0.32);
-      color: #c7d2fe;
+      background: #fce7f3;
+      border: 1px solid #f9a8d4;
+      color: #9d174d;
       font-weight: 600;
     }
-    .pill.cyan { background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.32); color: #a5f3fc; }
-    .pill.green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.32); color: #a7f3d0; }
+    .pill.cyan { background: #fdf4ff; border-color: #e9d5ff; color: #7e22ce; }
+    .pill.green { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
 
     select, input[type="text"], textarea {
       width: 100%;
-      background: var(--bg-app);
+      background: #ffffff;
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
       font-size: 13.5px;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
     select:focus, input[type="text"]:focus, textarea:focus {
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14);
     }
 
     .btn {
@@ -126,8 +133,8 @@
       justify-content: center;
       gap: 8px;
       border: none;
-      border-radius: 10px;
-      padding: 10px 15px;
+      border-radius: 12px;
+      padding: 10px 16px;
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
@@ -136,22 +143,24 @@
       text-decoration: none;
     }
     .btn-primary {
-      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      background: linear-gradient(135deg, #ec4899, #db2777);
       color: #fff;
-      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.3);
+      box-shadow: 0 6px 18px rgba(236, 72, 153, 0.28);
     }
-    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
     .btn-secondary {
-      background: var(--bg-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #9d174d;
+      border: 1.5px solid #f9a8d4;
     }
-    .btn-secondary:hover { border-color: var(--primary-hover); }
+    .btn-secondary:hover { background: #fdf2f8; border-color: var(--primary); }
     .btn-accent {
-      background: linear-gradient(135deg, #0891b2, #06b6d4);
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
       color: #fff;
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.24);
     }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-accent:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
     .status-line {
@@ -160,14 +169,14 @@
       gap: 8px;
       font-size: 12px;
       color: var(--text-muted);
-      margin-top: 8px;
+      margin-top: 9px;
     }
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--success);
-      box-shadow: 0 0 8px var(--success);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
       flex-shrink: 0;
     }
 
@@ -175,21 +184,22 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 240px;
+      max-height: 245px;
       overflow-y: auto;
       margin-top: 10px;
     }
     .doc-item {
-      background: var(--bg-app);
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 9px 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      box-shadow: var(--shadow-sm);
     }
-    .doc-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; word-break: break-word; }
+    .doc-name { font-size: 12.2px; font-weight: 600; color: #500724; word-break: break-word; }
     .doc-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
     .icon-del {
       background: transparent;
@@ -197,15 +207,15 @@
       color: var(--text-dim);
       cursor: pointer;
       font-size: 14px;
-      padding: 2px 5px;
+      padding: 2px 6px;
       border-radius: 6px;
     }
-    .icon-del:hover { color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+    .icon-del:hover { color: var(--danger); background: #ffe4e6; }
 
     /* Main Content */
     .main {
       flex: 1;
-      padding: 26px 32px;
+      padding: 28px 34px;
       max-width: 1260px;
       width: 100%;
       margin: 0 auto;
@@ -219,54 +229,65 @@
       gap: 16px;
       margin-bottom: 22px;
     }
-    .topbar h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
-    .topbar p { font-size: 13.5px; color: var(--text-muted); }
+    .topbar h2 {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #831843, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .topbar p { font-size: 13.5px; color: var(--text-muted); margin-top: 2px; }
 
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(150px, 1fr));
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 22px;
     }
     .metric-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 16px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow-sm);
     }
-    .metric-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .metric-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fff; }
-    .metric-sub { font-size: 11.5px; color: var(--accent); margin-top: 2px; }
+    .metric-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+    .metric-val { font-size: 23px; font-weight: 800; margin-top: 4px; color: #9d174d; }
+    .metric-sub { font-size: 11.5px; color: var(--primary); margin-top: 2px; font-weight: 600; }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 20px;
-      background: var(--bg-sidebar);
+      background: #ffffff;
       padding: 6px;
-      border-radius: 14px;
+      border-radius: 16px;
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
     .tab-btn {
       flex: 1;
       min-width: 170px;
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--text-muted);
       padding: 10px 14px;
-      border-radius: 10px;
+      border-radius: 11px;
       font-weight: 600;
       font-size: 13.5px;
       cursor: pointer;
       transition: all 0.2s;
       font-family: inherit;
     }
+    .tab-btn:hover { color: #9d174d; background: #fff5f8; }
     .tab-btn.active {
-      background: var(--bg-elevated);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
-      border: 1px solid rgba(99, 102, 241, 0.45);
+      background: linear-gradient(135deg, #fce7f3, #ffe4e6);
+      color: #9d174d;
+      border-color: #f9a8d4;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(236, 72, 153, 0.14);
     }
 
     .tab-content { display: none; }
@@ -277,43 +298,52 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
     }
-    .card h3 { font-size: 16.5px; margin-bottom: 6px; }
+    .card h3 { font-size: 17px; color: #831843; margin-bottom: 6px; font-weight: 700; }
     .card-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
 
     .input-row { display: flex; gap: 10px; align-items: stretch; }
     .input-row input, .input-row select { flex: 1; }
 
-    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .chip {
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      padding: 5px 11px;
+      background: #fff5f8;
+      border: 1px solid #f9a8d4;
+      color: #9d174d;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.2s;
+      transition: all 0.18s;
     }
-    .chip:hover { border-color: var(--accent); color: #fff; }
+    .chip:hover { background: #fce7f3; border-color: var(--primary); transform: translateY(-1px); }
 
     .answer-box {
-      background: var(--bg-app);
+      background: #fffafc;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 18px;
       margin-top: 14px;
       font-size: 14px;
+      color: var(--text);
     }
-    .answer-box h2, .answer-box h3, .answer-box h4 { margin: 12px 0 6px; color: #e2e8f0; }
+    .answer-box h2, .answer-box h3, .answer-box h4 { margin: 12px 0 6px; color: #831843; }
     .answer-box ul { padding-left: 20px; margin: 8px 0; }
-    .answer-box li { margin-bottom: 4px; }
-    .answer-box table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
-    .answer-box th, .answer-box td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
-    .answer-box th { background: var(--bg-elevated); color: #e2e8f0; }
+    .answer-box li { margin-bottom: 5px; }
+    .answer-box code {
+      background: #fce7f3;
+      color: #9d174d;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+    .answer-box table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+    .answer-box th, .answer-box td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; }
+    .answer-box th { background: #fce7f3; color: #831843; font-weight: 700; }
 
     .citations-grid {
       display: grid;
@@ -322,21 +352,26 @@
       margin-top: 14px;
     }
     .citation-card {
-      background: var(--bg-app);
+      background: #ffffff;
       border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
-      border-radius: 10px;
-      padding: 12px;
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
     }
     .citation-head {
       display: flex;
       justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
       font-size: 12px;
       font-weight: 700;
-      color: #a5f3fc;
+      color: #be185d;
       margin-bottom: 6px;
     }
-    .citation-excerpt { font-size: 12px; color: var(--text-muted); }
+    .citation-head span:first-child { word-break: break-word; }
+    .citation-head span:last-child { white-space: nowrap; flex-shrink: 0; }
+    .citation-excerpt { font-size: 12.2px; color: var(--text-muted); }
 
     .timeline { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .step-row {
@@ -344,29 +379,30 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: var(--bg-app);
+      background: #fff9fb;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 14px;
+      border-radius: 12px;
+      padding: 12px 15px;
     }
     .step-badge {
       font-size: 11px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16);
-      color: #6ee7b7;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #047857;
       font-weight: 700;
     }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     pre.code-block {
-      background: #070b16;
+      background: #fff7fa;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px;
       font-size: 12px;
       overflow-x: auto;
-      color: #cbd5e1;
+      color: #500724;
       max-height: 360px;
     }
 
@@ -374,7 +410,7 @@
       display: inline-block;
       width: 15px;
       height: 15px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.4);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -433,7 +469,7 @@
           + Importer des articles PDF
         </button>
         <button class="btn btn-secondary btn-sm" id="loadSamplesBtn" onclick="loadSamplePapers()">
-          Charger les 3 articles d'exemple
+          Charger les 3 articles scientifiques
         </button>
       </div>
       <div class="doc-list" id="docList"></div>
@@ -442,7 +478,7 @@
     <div class="panel" style="font-size:12px; color:var(--text-muted);">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <span>Documentation API</span>
-        <a href="/docs" target="_blank" style="color:var(--accent); font-weight:600;">Swagger /docs ↗</a>
+        <a href="/docs" target="_blank" style="color:var(--primary-deep); font-weight:700; text-decoration:none;">Swagger /docs ↗</a>
       </div>
     </div>
   </aside>
@@ -453,7 +489,7 @@
         <h2>Plateforme Multi-Agents de Recherche Scientifique & Veille IA</h2>
         <p>LangChain RAG Multi-PDF · LangGraph StateGraph (4 Agents + Critique) · Automatisation n8n</p>
       </div>
-      <span class="pill cyan" id="backendBadge">Backend FastAPI Actif</span>
+      <span class="pill" id="backendBadge">FastAPI Actif</span>
     </div>
 
     <div class="metrics-grid">
@@ -464,7 +500,7 @@
       </div>
       <div class="metric-card">
         <div class="metric-label">Base Vectorielle</div>
-        <div class="metric-val" style="font-size:16px; margin-top:8px;" id="metricEmbed">TF-IDF</div>
+        <div class="metric-val" style="font-size:17px; margin-top:8px;" id="metricEmbed">TF-IDF</div>
         <div class="metric-sub">Persistance disque</div>
       </div>
       <div class="metric-card">
@@ -492,13 +528,13 @@
         <h3>Questions-Réponses Scientifiques avec Citations Traçables (Projets 1 & 4)</h3>
         <p class="card-sub">Interrogez vos articles PDF indexés avec extraction des contributions, métriques et citations page par page.</p>
         <div class="input-row">
-          <input type="text" id="ragQuestion" placeholder="Ex: Quelles sont les améliorations du Hybrid RAG par rapport au chunking naïf ?" />
+          <input type="text" id="ragQuestion" placeholder="Ex: Quelle est l'architecture du modèle RAG et ses avantages sur les tâches intensives en connaissances ?" />
           <button class="btn btn-primary" id="ragAskBtn" onclick="askRAG()">Analyser & Répondre</button>
         </div>
         <div class="chip-row">
-          <span class="chip" onclick="setRagQuestion('Quelles sont les métriques de performance obtenues par Hybrid RAG ?')">Métriques Hybrid RAG</span>
-          <span class="chip" onclick="setRagQuestion('Comment fonctionne la boucle de réflexion conditionnelle dans LangGraph ?')">Boucle de réflexion LangGraph</span>
-          <span class="chip" onclick="setRagQuestion('Quel est le rôle du webhook FastAPI dans le pipeline de veille n8n ?')">Rôle du webhook n8n</span>
+          <span class="chip" onclick="setRagQuestion('Comment fonctionne le modèle RAG combinant mémoire paramétrique et non-paramétrique ?')">Architecture RAG (Lewis et al.)</span>
+          <span class="chip" onclick="setRagQuestion('Quelles sont les différences entre Naive RAG, Advanced RAG et Modular RAG ?')">Naive vs Advanced vs Modular RAG</span>
+          <span class="chip" onclick="setRagQuestion('Comment Corrective RAG (CRAG) évalue-t-il et corrige-t-il la recherche documentaire ?')">Corrective RAG (CRAG)</span>
         </div>
         <div id="ragOutput"></div>
       </div>
@@ -512,8 +548,8 @@
           Agent 0 (Coordinateur) → Agent 1 (arXiv & Web) → Agent 2 (Analyste RAG PDF) → Agent 3 (Comparateur & Critique) → Agent 4 (Rapport Markdown & PDF).
         </p>
         <div class="input-row" style="margin-bottom:10px;">
-          <input type="text" id="researchTopic" placeholder="Sujet de recherche scientifique (ex: Retrieval-Augmented Generation and Multi-Agent Orchestration)" />
-          <select id="researchMode" style="max-width:230px;">
+          <input type="text" id="researchTopic" placeholder="Sujet de recherche scientifique (ex: Retrieval-Augmented Generation and Corrective Agents)" />
+          <select id="researchMode" style="max-width:235px;">
             <option value="hybrid">Mode Hybride (PDF + arXiv)</option>
             <option value="pdf_only">Corpus PDF uniquement</option>
             <option value="web_only">Recherche Web arXiv uniquement</option>
@@ -521,9 +557,9 @@
           <button class="btn btn-primary" id="runAgentsBtn" onclick="runMultiAgent()">Lancer le Graphe</button>
         </div>
         <div class="chip-row">
-          <span class="chip" onclick="setResearchTopic('Hybrid Retrieval-Augmented Generation and Stateful Multi-Agent Systems')">Hybrid RAG & Multi-Agents</span>
-          <span class="chip" onclick="setResearchTopic('Corrective RAG et vérification factuelle par agents critiques')">Corrective RAG & Critique</span>
-          <span class="chip" onclick="setResearchTopic('Automated Technology Watch with LLMs and n8n')">Veille Technologique IA</span>
+          <span class="chip" onclick="setResearchTopic('Retrieval-Augmented Generation and Corrective Reflection')">RAG & Corrective Reflection</span>
+          <span class="chip" onclick="setResearchTopic('Multi-Agent LLM Orchestration with LangGraph')">Multi-Agents LangGraph</span>
+          <span class="chip" onclick="setResearchTopic('Automated Scientific Literature Mining')">Veille & Synthèse Scientifique</span>
         </div>
       </div>
       <div id="agentsOutput"></div>
@@ -557,8 +593,8 @@
       <div class="grid-2">
         <div class="card">
           <h3>Topologie Dynamique du Graphe LangGraph</h3>
-          <p class="card-sub">Diagramme Mermaid généré directement depuis <code>compiled.get_graph().draw_mermaid()</code>.</p>
-          <div id="mermaidContainer" style="background:var(--bg-app); border:1px solid var(--border); border-radius:10px; padding:16px; overflow:auto;"></div>
+          <p class="card-sub">Diagramme généré directement depuis <code>compiled.get_graph().draw_mermaid()</code>.</p>
+          <div id="mermaidContainer" style="background:#fff9fb; border:1px solid var(--border); border-radius:12px; padding:16px; overflow:auto;"></div>
           <pre class="code-block" id="mermaidRaw" style="margin-top:12px;"></pre>
         </div>
         <div class="card">
@@ -589,7 +625,7 @@
       const inlineFmt = (txt) => esc(txt)
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent)">$1</a>');
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--primary-deep); font-weight:600;">$1</a>');
 
       for (const raw of lines) {
         const line = raw.trim();
@@ -657,7 +693,7 @@
 
       const listEl = document.getElementById('docList');
       if (!docsData.documents.length) {
-        listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); padding:6px 2px;">Aucun document indexé. Importez un PDF ou chargez les exemples.</div>';
+        listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); padding:6px 2px;">Aucun document indexé. Importez un PDF ou chargez les articles scientifiques.</div>';
       } else {
         listEl.innerHTML = docsData.documents.map(d => `
           <div class="doc-item">
@@ -686,13 +722,13 @@
     async function loadSamplePapers() {
       const btn = document.getElementById('loadSamplesBtn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="loader"></span> Indexation...';
+      btn.innerHTML = '<span class="loader" style="border-top-color:#db2777;"></span> Indexation...';
       try {
         await fetch('/api/v1/documents/load-samples', { method: 'POST' });
         await refreshHealthAndDocs();
       } finally {
         btn.disabled = false;
-        btn.textContent = "Charger les 3 articles d'exemple";
+        btn.textContent = "Charger les 3 articles scientifiques";
       }
     }
 
@@ -733,7 +769,7 @@
         `).join('');
         out.innerHTML = `
           <div class="answer-box">${renderMarkdown(data.answer)}</div>
-          ${citationsHtml ? `<h4 style="margin-top:16px; font-size:13.5px; color:var(--text-muted);">Passages Sources Récupérés</h4><div class="citations-grid">${citationsHtml}</div>` : ''}
+          ${citationsHtml ? `<h4 style="margin-top:16px; font-size:13.5px; color:#831843;">Passages Sources Récupérés</h4><div class="citations-grid">${citationsHtml}</div>` : ''}
         `;
       } finally {
         btn.disabled = false;
@@ -765,7 +801,7 @@
         const traceHtml = (data.trace || []).map(t => `
           <div class="step-row">
             <div>
-              <div style="font-weight:700; font-size:13.5px;">${esc(t.agent)}</div>
+              <div style="font-weight:700; font-size:13.5px; color:#831843;">${esc(t.agent)}</div>
               <div style="font-size:12.5px; color:var(--text-muted);">${esc(t.summary)}</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -850,7 +886,7 @@
                   <span>${esc(item.published)}</span>
                 </div>
                 <div style="font-weight:700; font-size:12.5px; margin-bottom:4px;">
-                  <a href="${esc(item.url)}" target="_blank" style="color:#e2e8f0; text-decoration:none;">${esc(item.title)} ↗</a>
+                  <a href="${esc(item.url)}" target="_blank" style="color:#831843; text-decoration:none;">${esc(item.title)} ↗</a>
                 </div>
                 <div class="citation-excerpt">${esc(item.summary)}</div>
               </div>
@@ -888,35 +924,35 @@
         <svg viewBox="0 0 640 295" width="100%" style="max-width:620px; display:block; margin:auto;">
           <defs>
             <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#6366f1"/>
+              <path d="M0,0 L0,6 L6,3 z" fill="#db2777"/>
             </marker>
             <marker id="arr-warn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#f59e0b"/>
+              <path d="M0,0 L0,6 L6,3 z" fill="#f43f5e"/>
             </marker>
           </defs>
-          <rect x="20" y="145" width="105" height="44" rx="10" fill="#1d2745" stroke="#6366f1"/>
-          <text x="72" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">Supervisor</text>
+          <rect x="20" y="145" width="105" height="44" rx="12" fill="#fce7f3" stroke="#ec4899" stroke-width="1.6"/>
+          <text x="72" y="171" fill="#831843" font-size="11" text-anchor="middle" font-weight="700">Supervisor</text>
 
-          <rect x="160" y="90" width="125" height="44" rx="10" fill="#1d2745" stroke="#06b6d4"/>
-          <text x="222" y="116" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">1. Bibliographer</text>
+          <rect x="160" y="90" width="125" height="44" rx="12" fill="#fdf4ff" stroke="#c084fc" stroke-width="1.6"/>
+          <text x="222" y="116" fill="#6b21a8" font-size="11" text-anchor="middle" font-weight="700">1. Bibliographer</text>
 
-          <rect x="160" y="210" width="125" height="44" rx="10" fill="#1d2745" stroke="#06b6d4"/>
-          <text x="222" y="236" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">2. RAG Analyst</text>
+          <rect x="160" y="210" width="125" height="44" rx="12" fill="#fdf4ff" stroke="#c084fc" stroke-width="1.6"/>
+          <text x="222" y="236" fill="#6b21a8" font-size="11" text-anchor="middle" font-weight="700">2. RAG Analyst</text>
 
-          <rect x="330" y="145" width="135" height="44" rx="10" fill="#1d2745" stroke="#f59e0b"/>
-          <text x="397" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">3. Comparator/Critic</text>
+          <rect x="330" y="145" width="135" height="44" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.6"/>
+          <text x="397" y="171" fill="#9f1239" font-size="11" text-anchor="middle" font-weight="700">3. Comparator/Critic</text>
 
-          <rect x="505" y="145" width="115" height="44" rx="10" fill="#1d2745" stroke="#10b981"/>
-          <text x="562" y="171" fill="#f1f5f9" font-size="11" text-anchor="middle" font-weight="600">4. Report Writer</text>
+          <rect x="505" y="145" width="115" height="44" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+          <text x="562" y="171" fill="#065f46" font-size="11" text-anchor="middle" font-weight="700">4. Report Writer</text>
 
-          <line x1="125" y1="155" x2="158" y2="115" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="125" y1="180" x2="158" y2="228" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="222" y1="134" x2="222" y2="206" stroke="#06b6d4" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr)"/>
-          <line x1="285" y1="115" x2="330" y2="155" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="285" y1="230" x2="330" y2="178" stroke="#6366f1" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="465" y1="167" x2="501" y2="167" stroke="#10b981" stroke-width="1.8" marker-end="url(#arr)"/>
-          <path d="M 397 145 Q 235 -15 72 141" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4,4" marker-end="url(#arr-warn)"/>
-          <text x="235" y="34" fill="#fbbf24" font-size="10.5" text-anchor="middle">boucle conditionnelle si couverture insuffisante</text>
+          <line x1="125" y1="155" x2="158" y2="115" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="125" y1="180" x2="158" y2="228" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="222" y1="134" x2="222" y2="206" stroke="#a855f7" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+          <line x1="285" y1="115" x2="330" y2="155" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="285" y1="230" x2="330" y2="178" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="465" y1="167" x2="501" y2="167" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
+          <path d="M 397 145 Q 235 -15 72 141" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4,4" marker-end="url(#arr-warn)"/>
+          <text x="235" y="34" fill="#be123c" font-size="10.5" text-anchor="middle" font-weight="600">boucle conditionnelle si couverture insuffisante</text>
         </svg>
       `;
     }

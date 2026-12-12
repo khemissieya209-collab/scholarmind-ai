@@ -77,7 +77,7 @@ scholarmind-ai/
 ├── scripts/
 │   └── generate_sample_pdfs.py       # Générateur de 3 articles scientifiques PDF d'exemple
 ├── data/
-│   ├── sample_papers/                # 3 PDF académiques prêts à tester
+│   ├── sample_papers/                # 3 articles scientifiques arXiv prêts à tester (Lewis 2020, Gao 2024, Yan 2024)
 │   ├── vectorstore/                  # Index vectoriel persistant sur disque
 │   ├── reports/                      # Rapports PDF générés par l'Agent 4
 │   └── veille/                       # Bulletins de veille JSON archivés
@@ -146,10 +146,7 @@ cp .env.example .env
 ### Exécution de l'Application
 
 ```bash
-# Générer (si besoin) les 3 articles PDF d'exemple
-python scripts/generate_sample_pdfs.py
-
-# Lancer le serveur FastAPI + Interface Web
+# Lancer le serveur FastAPI + Interface Web (le dossier data/sample_papers/ contient déjà 3 articles arXiv)
 python run_app.py
 ```
 
