@@ -431,36 +431,27 @@
       <div class="brand-icon">SM</div>
       <div>
         <h1>ScholarMind AI</h1>
-        <p>Module IA Avancée · Plateforme Intégrée</p>
+        <p>Recherche Scientifique & Veille IA</p>
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Projets Intégrés</div>
-      <div class="pill-row">
-        <span class="pill">P1 & P4 · RAG Multi-PDF</span>
-        <span class="pill cyan">P6 & P11 · Multi-Agents LangGraph</span>
-        <span class="pill green">P17 · Veille n8n</span>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">Moteur LLM & Embeddings</div>
+      <div class="panel-title">Modèle d'Analyse</div>
       <select id="providerSelect">
-        <option value="auto">Auto (Ollama → OpenAI → Local Hybride)</option>
+        <option value="auto">Automatique (Recommandé)</option>
         <option value="ollama">Ollama (Local)</option>
-        <option value="openai">OpenAI / API Compatible</option>
-        <option value="local">Local Hybride (Sans clé API)</option>
+        <option value="openai">OpenAI / API</option>
+        <option value="local">Mode Hors-Ligne</option>
       </select>
       <div class="status-line">
         <span class="dot" id="providerDot"></span>
-        <span id="providerStatusText">Vérification du moteur...</span>
+        <span id="providerStatusText">Connexion en cours...</span>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-title">
-        <span>Corpus PDF (RAG)</span>
+        <span>Bibliothèque PDF</span>
         <span id="docCountBadge" class="pill">0 PDF</span>
       </div>
       <input type="file" id="pdfUploadInput" accept=".pdf" multiple style="display:none" />
@@ -474,59 +465,52 @@
       </div>
       <div class="doc-list" id="docList"></div>
     </div>
-
-    <div class="panel" style="font-size:12px; color:var(--text-muted);">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span>Documentation API</span>
-        <a href="/docs" target="_blank" style="color:var(--primary-deep); font-weight:700; text-decoration:none;">Swagger /docs ↗</a>
-      </div>
-    </div>
   </aside>
 
   <main class="main">
     <div class="topbar">
       <div>
-        <h2>Plateforme Multi-Agents de Recherche Scientifique & Veille IA</h2>
-        <p>LangChain RAG Multi-PDF · LangGraph StateGraph (4 Agents + Critique) · Automatisation n8n</p>
+        <h2>Assistant de Recherche Scientifique & Veille Technologique</h2>
+        <p>Analyse documentaire PDF avec citations · Synthèse multi-agents · Veille scientifique automatisée</p>
       </div>
-      <span class="pill" id="backendBadge">FastAPI Actif</span>
+      <span class="pill green" id="backendBadge">En ligne</span>
     </div>
 
     <div class="metrics-grid">
       <div class="metric-card">
         <div class="metric-label">Articles Indexés</div>
         <div class="metric-val" id="metricDocs">0</div>
-        <div class="metric-sub" id="metricChunks">0 chunks vectorisés</div>
+        <div class="metric-sub" id="metricChunks">0 passages indexés</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Base Vectorielle</div>
+        <div class="metric-label">Indexation Sémantique</div>
         <div class="metric-val" style="font-size:17px; margin-top:8px;" id="metricEmbed">TF-IDF</div>
-        <div class="metric-sub">Persistance disque</div>
+        <div class="metric-sub">Base vectorielle locale</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Pipeline Agents</div>
-        <div class="metric-val">5 Nœuds</div>
-        <div class="metric-sub">LangGraph + MemorySaver</div>
+        <div class="metric-label">Agents Collaboratifs</div>
+        <div class="metric-val">5 Agents</div>
+        <div class="metric-sub">Orchestration sélective</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Bulletins Veille</div>
+        <div class="metric-label">Bulletins de Veille</div>
         <div class="metric-val" id="metricDigests">0</div>
-        <div class="metric-sub">Webhook n8n prêt</div>
+        <div class="metric-sub">Rapports archivés</div>
       </div>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('rag', this)">1. Assistant RAG Multi-PDF</button>
-      <button class="tab-btn" onclick="switchTab('agents', this)">2. Multi-Agents LangGraph</button>
-      <button class="tab-btn" onclick="switchTab('veille', this)">3. Veille Technologique & n8n</button>
-      <button class="tab-btn" onclick="switchTab('arch', this)">4. Architecture & Graphe</button>
+      <button class="tab-btn active" onclick="switchTab('rag', this)">1. Assistant PDF (RAG)</button>
+      <button class="tab-btn" onclick="switchTab('agents', this)">2. Synthèse Multi-Agents</button>
+      <button class="tab-btn" onclick="switchTab('veille', this)">3. Veille Technologique</button>
+      <button class="tab-btn" onclick="switchTab('arch', this)">4. Flux & Workflow</button>
     </div>
 
     <!-- TAB 1: RAG -->
     <section id="tab-rag" class="tab-content active">
       <div class="card">
-        <h3>Questions-Réponses Scientifiques avec Citations Traçables (Projets 1 & 4)</h3>
-        <p class="card-sub">Interrogez vos articles PDF indexés avec extraction des contributions, métriques et citations page par page.</p>
+        <h3>Questions-Réponses sur Articles Scientifiques</h3>
+        <p class="card-sub">Interrogez vos documents PDF importés et obtenez des réponses appuyées sur les passages exacts.</p>
         <div class="input-row">
           <input type="text" id="ragQuestion" placeholder="Ex: Quelle est l'architecture du modèle RAG et ses avantages sur les tâches intensives en connaissances ?" />
           <button class="btn btn-primary" id="ragAskBtn" onclick="askRAG()">Analyser & Répondre</button>
@@ -543,9 +527,9 @@
     <!-- TAB 2: MULTI-AGENTS -->
     <section id="tab-agents" class="tab-content">
       <div class="card">
-        <h3>Orchestration Multi-Agents LangGraph (Projets 6 & 11)</h3>
+        <h3>Synthèse Bibliographique & Étude Comparative</h3>
         <p class="card-sub">
-          Agent 0 (Coordinateur) → Agent 1 (arXiv & Web) → Agent 2 (Analyste RAG PDF) → Agent 3 (Comparateur & Critique) → Agent 4 (Rapport Markdown & PDF).
+          Combine la recherche scientifique en ligne (arXiv & Wikipedia) avec vos PDF locaux pour produire un rapport comparatif complet en Markdown et PDF.
         </p>
         <div class="input-row" style="margin-bottom:10px;">
           <input type="text" id="researchTopic" placeholder="Sujet de recherche scientifique (ex: Retrieval-Augmented Generation and Corrective Agents)" />
@@ -554,7 +538,7 @@
             <option value="pdf_only">Corpus PDF uniquement</option>
             <option value="web_only">Recherche Web arXiv uniquement</option>
           </select>
-          <button class="btn btn-primary" id="runAgentsBtn" onclick="runMultiAgent()">Lancer le Graphe</button>
+          <button class="btn btn-primary" id="runAgentsBtn" onclick="runMultiAgent()">Lancer la Synthèse</button>
         </div>
         <div class="chip-row">
           <span class="chip" onclick="setResearchTopic('Retrieval-Augmented Generation and Corrective Reflection')">RAG & Corrective Reflection</span>
@@ -568,19 +552,19 @@
     <!-- TAB 3: VEILLE & N8N -->
     <section id="tab-veille" class="tab-content">
       <div class="card">
-        <h3>Système Intelligent de Veille Technologique & Workflow n8n (Projet 17)</h3>
+        <h3>Veille Technologique Automatisée</h3>
         <p class="card-sub">
-          Collecte automatique arXiv + HackerNews, synthèse IA par thématique et exposition d'un workflow n8n importable (<code>n8n/tech_watch_workflow.json</code>).
+          Collecte des dernières publications arXiv et discussions techniques par thématique avec génération d'un bulletin quotidien et export du workflow n8n.
         </p>
         <div class="input-row">
           <input type="text" id="veilleTopics" value="RAG, LangGraph, Multi-Agent Systems" placeholder="Thématiques séparées par des virgules" />
-          <button class="btn btn-accent" id="runVeilleBtn" onclick="triggerVeille()">Déclencher Veille (Webhook)</button>
-          <button class="btn btn-secondary" onclick="toggleWorkflowModal()">Voir JSON n8n</button>
+          <button class="btn btn-accent" id="runVeilleBtn" onclick="triggerVeille()">Générer le Bulletin</button>
+          <button class="btn btn-secondary" onclick="toggleWorkflowModal()">Exporter Workflow n8n</button>
         </div>
       </div>
       <div id="n8nJsonCard" class="card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3>Workflow n8n Importable (n8n/tech_watch_workflow.json)</h3>
+          <h3>Workflow n8n (tech_watch_workflow.json)</h3>
           <button class="btn btn-secondary btn-sm" onclick="downloadN8nWorkflow()">Télécharger .json</button>
         </div>
         <pre class="code-block" id="n8nJsonPre"></pre>
@@ -588,24 +572,23 @@
       <div id="veilleOutput"></div>
     </section>
 
-    <!-- TAB 4: ARCHITECTURE -->
+    <!-- TAB 4: FLUX & WORKFLOW -->
     <section id="tab-arch" class="tab-content">
       <div class="grid-2">
         <div class="card">
-          <h3>Topologie Dynamique du Graphe LangGraph</h3>
-          <p class="card-sub">Diagramme généré directement depuis <code>compiled.get_graph().draw_mermaid()</code>.</p>
+          <h3>Circuit d'Orchestration des Agents</h3>
+          <p class="card-sub">Enchaînement des étapes d'analyse, de comparaison critique et de rédaction.</p>
           <div id="mermaidContainer" style="background:#fff9fb; border:1px solid var(--border); border-radius:12px; padding:16px; overflow:auto;"></div>
-          <pre class="code-block" id="mermaidRaw" style="margin-top:12px;"></pre>
         </div>
         <div class="card">
-          <h3>Architecture Technique de la Plateforme</h3>
-          <p class="card-sub">Intégration modulaire des 3 projets du module IA Avancée :</p>
+          <h3>Fonctionnement du Pipeline</h3>
+          <p class="card-sub">Étapes réalisées automatiquement lors d'une analyse :</p>
           <div class="answer-box" style="margin-top:0;">
             <ul>
-              <li><strong>Couche Ingestion & RAG (P1 & P4)</strong> : Extraction page-par-page via <em>PyMuPDF</em>, découpage sémantique <em>LangChain RecursiveCharacterTextSplitter</em>, indexation vectorielle persistante (Embeddings Ollama/OpenAI ou TF-IDF cosinus).</li>
-              <li><strong>Couche Orchestration Agentique (P6 & P11)</strong> : <em>LangGraph StateGraph</em> avec checkpointing <em>MemorySaver</em>, routage conditionnel et boucle critique bornée.</li>
-              <li><strong>Couche Automatisation (P17)</strong> : Workflow <em>n8n</em> planifié (CRON 08:00) appelant le webhook FastAPI <code>POST /api/v1/veille/webhook</code>.</li>
-              <li><strong>Couche Présentation & API</strong> : Backend <em>FastAPI</em> + Interface Web réactive + Export de rapports académiques <em>ReportLab PDF</em>.</li>
+              <li><strong>1. Indexation RAG</strong> : Lecture page par page des PDF et recherche vectorielle des passages pertinents avec citation des sources.</li>
+              <li><strong>2. Recherche Bibliographique</strong> : Interrogation d'arXiv et Wikipedia pour enrichir l'état de l'art avec des travaux récents.</li>
+              <li><strong>3. Analyse & Critique</strong> : Croisement des sources locales et externes dans un tableau comparatif avec boucle de vérification.</li>
+              <li><strong>4. Rédaction & Veille</strong> : Export du rapport final au format PDF et planification de la veille quotidienne via n8n.</li>
             </ul>
           </div>
         </div>
@@ -815,8 +798,8 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
-                <h3>Trace d'Exécution LangGraph</h3>
-                <p class="card-sub" style="margin-bottom:0;">Sous-requêtes : ${esc((data.sub_queries || []).join(' · '))}</p>
+                <h3>Étapes d'Exécution des Agents</h3>
+                <p class="card-sub" style="margin-bottom:0;">Axes analysés : ${esc((data.sub_queries || []).join(' · '))}</p>
               </div>
               <div style="display:flex; gap:8px;">
                 <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText(lastReportMd)">Copier Markdown</button>
@@ -826,13 +809,13 @@
             <div class="timeline">${traceHtml}</div>
           </div>
           <div class="card">
-            <h3>Rapport de Synthèse Scientifique Généré</h3>
+            <h3>Rapport de Synthèse Scientifique</h3>
             <div class="answer-box">${renderMarkdown(data.final_report_md)}</div>
           </div>
         `;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Lancer le Graphe';
+        btn.textContent = 'Lancer la Synthèse';
       }
     }
 
@@ -856,7 +839,7 @@
         await refreshHealthAndDocs();
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Déclencher Veille (Webhook)';
+        btn.textContent = 'Générer le Bulletin';
       }
     }
 
@@ -865,7 +848,7 @@
       const data = await res.json();
       const out = document.getElementById('veilleOutput');
       if (!data.digests.length) {
-        out.innerHTML = '<div class="card"><p class="card-sub" style="margin:0;">Aucun bulletin généré pour le moment. Cliquez sur « Déclencher Veille » pour exécuter le pipeline.</p></div>';
+        out.innerHTML = '<div class="card"><p class="card-sub" style="margin:0;">Aucun bulletin généré pour le moment. Cliquez sur « Générer le Bulletin » pour lancer la veille.</p></div>';
         return;
       }
       out.innerHTML = data.digests.map(d => `
@@ -873,7 +856,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
               <h3>Bulletin ${esc(d.digest_id)}</h3>
-              <p class="card-sub" style="margin-bottom:0;">Thèmes : ${esc((d.topics || []).join(', '))} · Source : ${esc(d.trigger_source)} · ${esc(d.created_at)}</p>
+              <p class="card-sub" style="margin-bottom:0;">Thèmes : ${esc((d.topics || []).join(', '))} · ${esc(d.created_at)}</p>
             </div>
             <span class="pill green">${(d.items || []).length} articles collectés</span>
           </div>
@@ -916,9 +899,6 @@
     }
 
     async function loadGraphDiagram() {
-      const res = await fetch('/api/v1/agents/graph');
-      const data = await res.json();
-      document.getElementById('mermaidRaw').textContent = data.mermaid;
       const container = document.getElementById('mermaidContainer');
       container.innerHTML = `
         <svg viewBox="0 0 640 295" width="100%" style="max-width:620px; display:block; margin:auto;">

@@ -26,7 +26,7 @@ class ProviderStatus:
     reason: str
 
 
-def is_ollama_running(base_url: str, timeout: float = 0.8) -> bool:
+def is_ollama_running(base_url: str, timeout: float = 2.5) -> bool:
     """Check whether a local or remote Ollama server responds to /api/tags."""
     try:
         resp = requests.get(f"{base_url.rstrip('/')}/api/tags", timeout=timeout)

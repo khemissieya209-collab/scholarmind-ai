@@ -214,24 +214,26 @@ class HybridPersistentVectorStore:
         if not candidate_indices:
             return []
 
-        scores: np.ndarray | None = None
+        texts = [self.chunks[idx]["content"] for idx in candidate_indices]
+        vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
+        matrix = vectorizer.fit_transform(texts + [query])
+        lexical_scores = cosine_similarity(matrix[-1], matrix[:-1])[0]
+
+        dense_scores: np.ndarray | None = None
         if self._dense_embeddings is not None and self._embedding_backend != "tfidf":
             embedder, backend_name = self._get_dense_embedder()
             if embedder is not None and backend_name == self._embedding_backend:
                 try:
                     q_vec = np.asarray(embedder.embed_query(query), dtype=np.float32).reshape(1, -1)
                     cand_matrix = self._dense_embeddings[candidate_indices]
-                    scores = cosine_similarity(q_vec, cand_matrix)[0]
+                    dense_scores = cosine_similarity(q_vec, cand_matrix)[0]
                 except Exception as exc:
                     logger.warning("Dense query embedding failed, falling back to TF-IDF: %s", exc)
 
-        if scores is None:
-            texts = [self.chunks[idx]["content"] for idx in candidate_indices]
-            vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
-            matrix = vectorizer.fit_transform(texts + [query])
-            doc_matrix = matrix[:-1]
-            q_matrix = matrix[-1]
-            scores = cosine_similarity(q_matrix, doc_matrix)[0]
+        if dense_scores is not None:
+            scores = 0.75 * np.clip(dense_scores, 0.0, 1.0) + 0.25 * np.clip(lexical_scores, 0.0, 1.0)
+        else:
+            scores = lexical_scores
 
         top_order = np.argsort(scores)[::-1][:k]
         results: list[tuple[Document, float]] = []
