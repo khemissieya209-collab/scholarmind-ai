@@ -96,7 +96,7 @@ scholarmind-ai/
 │   │   └── graph.py                  # Graphe LangGraph à 5 nœuds + boucle critique
 │   ├── veille/tech_watch.py          # Collecte & synthèse de veille technologique
 │   ├── api/server.py                 # Serveur FastAPI REST + service de l'interface Web
-│   └── web/index.html                # Interface Web SPA (4 onglets interactifs)
+│   └── web/index.html                # Interface Web SPA (3 onglets interactifs)
 ├── tests/test_scholarmind.py         # Suite de tests pytest end-to-end
 ├── run_app.py                        # Point d'entrée principal
 ├── requirements.txt
@@ -112,7 +112,7 @@ scholarmind-ai/
 2. **Développement du sous-système RAG Multi-PDF (Projets 1 & 4)** : extraction multi-pages avec `PyMuPDF`, découpage chevauchant `RecursiveCharacterTextSplitter`, base vectorielle persistante avec déduplication SHA-256 et recherche par similarité cosinus.
 3. **Construction du graphe Multi-Agents LangGraph (Projets 6 & 11)** : définition de `ResearchState`, implémentation des 5 nœuds spécialisés, ajout du routage conditionnel (boucle de révision si couverture insuffisante) et génération de rapports PDF.
 4. **Intégration de la Veille Technologique & n8n (Projet 17)** : création du endpoint webhook sécurisé `POST /api/v1/veille/webhook` et modélisation du workflow `n8n/tech_watch_workflow.json`.
-5. **Création du Backend FastAPI & de l'Interface Web SPA** : exposition des routes REST + documentation Swagger `/docs` et développement d'une interface utilisateur moderne à 4 onglets.
+5. **Création du Backend FastAPI & de l'Interface Web SPA** : exposition des routes REST + documentation Swagger `/docs` et développement d'une interface utilisateur moderne à 3 onglets.
 6. **Validation automatisée & tests visuels** : génération d'un corpus d'exemple, écriture de tests `pytest` couvrant l'ensemble des composants et vérification complète via navigateur.
 
 ### Installation
@@ -157,8 +157,8 @@ Ouvrez ensuite votre navigateur sur :
 ### Intégration avec n8n (Projet 17)
 1. Lancez **n8n** (`npx n8n` ou via Docker).
 2. Importez le fichier [`n8n/tech_watch_workflow.json`](n8n/tech_watch_workflow.json).
-3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker) avec l'en-tête `x-n8n-secret` correspondant à votre variable `N8N_WEBHOOK_SECRET` définie dans `.env`, et configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
-4. Vous pouvez également tester le pipeline directement depuis l'onglet **3. Veille Technologique & n8n** de l'interface Web.
+3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker), générez un secret aléatoire pour `N8N_WEBHOOK_SECRET` dans `.env` (ex. `python -c "import secrets; print(secrets.token_urlsafe(32))"`) et renseignez ce même secret dans l'en-tête `x-n8n-secret` (ou `$env.N8N_WEBHOOK_SECRET`) côté n8n, puis configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
+4. Vous pouvez également tester la veille technologique directement depuis l'onglet **3. Veille Technologique** de l'interface Web.
 
 ### Lancer les Tests Automatisés
 

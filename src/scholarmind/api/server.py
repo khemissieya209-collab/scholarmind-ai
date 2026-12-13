@@ -6,15 +6,42 @@ import hmac
 import json
 import shutil
 from dataclasses import asdict
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Literal
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
-
-MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB per uploaded PDF
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
+
+MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB per uploaded PDF
+MAX_UPLOAD_FILES = 20
+_UPLOAD_CHUNK_BYTES = 1024 * 1024  # 1 MB streaming read cap
+
+
+def _safe_pdf_filename(raw_name: str | None) -> str:
+    """Normalize uploaded PDF names safely across Windows and POSIX separators."""
+    if not raw_name:
+        return ""
+    return Path(PureWindowsPath(raw_name).name).name.strip()
+
+
+async def _read_upload_limited(upload: UploadFile, max_bytes: int, filename: str) -> bytes:
+    """Read an upload incrementally to reject oversized payloads without exhausting RAM."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(_UPLOAD_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Fichier trop volumineux ({filename} > 25 Mo).",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 from scholarmind import __version__
 from scholarmind.agents.graph import get_graph_mermaid, run_research_pipeline
@@ -88,23 +115,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/v1/documents/upload")
     async def upload_documents(files: list[UploadFile] = File(...)) -> dict:
+        if len(files) > MAX_UPLOAD_FILES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Trop de fichiers envoyés simultanément (max {MAX_UPLOAD_FILES}).",
+            )
         store = get_vector_store(cfg)
         indexed = []
         for upload in files:
-            if not upload.filename or not upload.filename.lower().endswith(".pdf"):
+            safe_name = _safe_pdf_filename(upload.filename)
+            if not safe_name or safe_name in (".", "..") or not safe_name.lower().endswith(".pdf"):
                 raise HTTPException(status_code=400, detail=f"Fichier non PDF ignoré : {upload.filename}")
-            content = await upload.read()
-            if len(content) > MAX_PDF_BYTES:
-                raise HTTPException(
-                    status_code=413,
-                    detail=f"Fichier trop volumineux ({upload.filename} > 25 Mo).",
-                )
+            content = await _read_upload_limited(upload, MAX_PDF_BYTES, safe_name)
+            if not content:
+                raise HTTPException(status_code=400, detail=f"Fichier PDF vide : {safe_name}")
             if not content.lstrip()[:16].startswith(b"%PDF-"):
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Contenu PDF invalide (en-tête %PDF manquant) : {upload.filename}",
+                    detail=f"Contenu PDF invalide (en-tête %PDF manquant) : {safe_name}",
                 )
-            safe_name = Path(upload.filename).name
             dest = cfg.uploads_path / safe_name
             dest.write_bytes(content)
             try:
@@ -198,9 +227,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/reports/{filename}")
     def download_report(filename: str) -> FileResponse:
-        safe_name = Path(filename).name
-        target = cfg.reports_path / safe_name
-        if not target.exists():
+        safe_name = _safe_pdf_filename(filename)
+        if not safe_name or safe_name != filename or not safe_name.lower().endswith(".pdf"):
+            raise HTTPException(status_code=404, detail="Rapport PDF introuvable.")
+        reports_root = cfg.reports_path.resolve()
+        target = (reports_root / safe_name).resolve()
+        if target.parent != reports_root or not target.is_file():
             raise HTTPException(status_code=404, detail="Rapport PDF introuvable.")
         return FileResponse(path=target, media_type="application/pdf", filename=safe_name)
 
@@ -222,7 +254,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         x_n8n_secret: str | None = Header(default=None),
     ) -> dict:
         """Authenticated webhook endpoint for n8n and external automation callers."""
-        if not x_n8n_secret or not hmac.compare_digest(x_n8n_secret, cfg.n8n_webhook_secret):
+        expected_secret = (cfg.n8n_webhook_secret or "").strip()
+        if not expected_secret:
+            raise HTTPException(
+                status_code=503,
+                detail="Webhook n8n non configuré : définissez N8N_WEBHOOK_SECRET dans .env.",
+            )
+        if not x_n8n_secret or not hmac.compare_digest(x_n8n_secret, expected_secret):
             raise HTTPException(status_code=401, detail="En-tête x-n8n-secret manquant ou invalide.")
         digest = run_tech_watch(
             topics=payload.topics,

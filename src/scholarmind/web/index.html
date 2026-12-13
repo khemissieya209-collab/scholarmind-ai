@@ -561,6 +561,10 @@
 
   <script>
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const safeUrl = (u) => {
+      const val = String(u ?? '').trim();
+      return /^https?:\/\//i.test(val) || /^\/(?!\/)/.test(val) ? val : '#';
+    };
 
     function renderMarkdown(md) {
       const lines = String(md || '').split('\n');
@@ -571,7 +575,7 @@
       const inlineFmt = (txt) => esc(txt)
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--primary-deep); font-weight:600;">$1</a>');
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--primary-deep); font-weight:600;">$1</a>');
 
       for (const raw of lines) {
         const line = raw.trim();
@@ -682,7 +686,11 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="loader" style="border-top-color:#db2777;"></span> Indexation...';
       try {
-        await fetch('/api/v1/documents/load-samples', { method: 'POST' });
+        const res = await fetch('/api/v1/documents/load-samples', { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || "Erreur lors du chargement des articles d'exemple.");
+        }
         await refreshHealthAndDocs();
       } finally {
         btn.disabled = false;
@@ -715,7 +723,11 @@
             preferred_provider: document.getElementById('providerSelect').value
           })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          out.innerHTML = `<div class="answer-box" style="border-color:var(--danger); color:var(--danger);">Erreur : ${esc(data.detail || 'Requête RAG invalide.')}</div>`;
+          return;
+        }
         const citationsHtml = (data.citations || []).map(c => `
           <div class="citation-card">
             <div class="citation-head">
@@ -753,7 +765,11 @@
             preferred_provider: document.getElementById('providerSelect').value
           })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          out.innerHTML = `<div class="card"><div class="answer-box" style="margin-top:0; border-color:var(--danger); color:var(--danger);">Erreur : ${esc(data.detail || 'Sujet de recherche invalide (minimum 3 caractères).')}</div></div>`;
+          return;
+        }
         lastReportMd = data.final_report_md || '';
 
         const traceHtml = (data.trace || []).map(t => `
@@ -778,7 +794,7 @@
               </div>
               <div style="display:flex; gap:8px;">
                 <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText(lastReportMd)">Copier Markdown</button>
-                ${data.report_pdf_url ? `<a class="btn btn-accent btn-sm" href="${esc(data.report_pdf_url)}" target="_blank">Télécharger Rapport PDF</a>` : ''}
+                ${data.report_pdf_url ? `<a class="btn btn-accent btn-sm" href="${esc(safeUrl(data.report_pdf_url))}" target="_blank" rel="noopener noreferrer">Télécharger Rapport PDF</a>` : ''}
               </div>
             </div>
             <div class="timeline">${traceHtml}</div>
@@ -801,7 +817,7 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="loader"></span> Collecte & Synthèse...';
       try {
-        await fetch('/api/v1/veille/run', {
+        const res = await fetch('/api/v1/veille/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -810,6 +826,11 @@
             preferred_provider: document.getElementById('providerSelect').value
           })
         });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || 'Erreur lors de la génération du bulletin de veille.');
+          return;
+        }
         await loadVeilleHistory();
         await refreshHealthAndDocs();
       } finally {
@@ -847,7 +868,7 @@
                   <span>${esc(item.published)}</span>
                 </div>
                 <div style="font-weight:700; font-size:12.5px; margin-bottom:4px;">
-                  <a href="${esc(item.url)}" target="_blank" style="color:#831843; text-decoration:none;">${esc(item.title)} ↗</a>
+                  <a href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer" style="color:#831843; text-decoration:none;">${esc(item.title)} ↗</a>
                 </div>
                 <div class="citation-excerpt">${esc(item.summary)}</div>
               </div>

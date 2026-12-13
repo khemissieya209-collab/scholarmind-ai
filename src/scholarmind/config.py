@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     # Search
     tavily_api_key: str = ""
 
-    # n8n & API
-    n8n_webhook_secret: str = "scholarmind-dev-secret"
+    # n8n & API (fail-closed: configure N8N_WEBHOOK_SECRET in .env to enable external n8n webhook)
+    n8n_webhook_secret: str = ""
     scholarmind_api_host: str = "127.0.0.1"
     scholarmind_api_port: int = 8000
 

@@ -24,6 +24,7 @@ def isolated_settings(tmp_path: Path) -> Settings:
     vector_dir = data_dir / "vectorstore"
     cfg = Settings(
         scholarmind_llm_provider="local",
+        n8n_webhook_secret="pytest-webhook-secret",
         scholarmind_data_dir=str(data_dir),
         scholarmind_vector_dir=str(vector_dir),
     )
@@ -135,6 +136,22 @@ def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:
     pdf_url = agent_res.json()["report_pdf_url"]
     assert pdf_url.startswith("/api/v1/reports/")
     assert client.get(pdf_url).status_code == 200
+    assert client.get("/api/v1/reports/.gitkeep").status_code == 404
+    assert client.get("/api/v1/reports/..").status_code == 404
+
+    # Fail-closed check when N8N_WEBHOOK_SECRET is unconfigured
+    unconfigured_cfg = Settings(
+        scholarmind_llm_provider="local",
+        n8n_webhook_secret="",
+        scholarmind_data_dir=isolated_settings.scholarmind_data_dir,
+        scholarmind_vector_dir=isolated_settings.scholarmind_vector_dir,
+    )
+    unconfigured_client = TestClient(create_app(settings=unconfigured_cfg))
+    assert unconfigured_client.post(
+        "/api/v1/veille/webhook",
+        json={"topics": ["RAG"], "trigger_source": "n8n_scheduled_workflow", "preferred_provider": "local"},
+        headers={"x-n8n-secret": "anything"},
+    ).status_code == 503
 
     # n8n webhook auth failure on invalid secret OR missing secret regardless of trigger_source
     bad_n8n = client.post(
