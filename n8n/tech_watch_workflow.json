@@ -1,5 +1,5 @@
 {
-  "name": "ScholarMind AI — Veille Technologique Quotidienne (Projet 17)",
+  "name": "ScholarMind AI — Veille Technologique Quotidienne",
   "nodes": [
     {
       "parameters": {
@@ -129,5 +129,5 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "tags": ["IA Avancée", "Veille Technologique", "ScholarMind", "LangGraph", "RAG"]
+  "tags": ["Veille Technologique", "ScholarMind", "Automation"]
 }

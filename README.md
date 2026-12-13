@@ -168,24 +168,38 @@ pytest tests -v
 
 ---
 
-## 4. Captures d'Écran de l'Application
+## 4. Captures d'Écran et Vidéo de Démonstration
 
-### 4.1 Assistant RAG Multi-PDF avec Citations Traçables (Projets 1 & 4)
-Indexation des articles PDF dans la barre latérale, sélection du moteur LLM et réponse synthétisée avec cartes de passages sources (fichier, page et score de similarité).
+### Démonstration Vidéo en Direct (Ollama `llama3.2` + `nomic-embed-text`)
 
-![Assistant RAG Multi-PDF](docs/screenshots/01_rag_qa.png)
+![Aperçu animé de la démonstration](docs/demo_preview.gif)
 
-### 4.2 Orchestration Multi-Agents LangGraph (Projets 6 & 11)
-Exécution complète des 5 nœuds (*Supervisor*, *Bibliographe arXiv*, *Analyste RAG*, *Comparateur/Critique*, *Rédacteur*) avec journal horodaté et génération du rapport final exportable en Markdown et PDF.
+🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind.webm`)](docs/demo_scholarmind.webm)** *(1 min 40 s — importation des 3 PDF de Business Intelligence, RAG avec citations, synthèse multi-agents LangGraph, veille technologique et export n8n).*
 
-![Pipeline Multi-Agents LangGraph](docs/screenshots/02_multi_agents.png)
+---
 
-### 4.3 Veille Technologique Automatisée & Workflow n8n (Projet 17)
-Déclenchement du webhook de veille, collecte multi-sources (arXiv + HackerNews), génération du bulletin quotidien et inspection/téléchargement du workflow JSON n8n.
+### 4.1 Importation du Corpus PDF (Business Intelligence)
+Sélection et indexation vectorielle des 3 supports PDF avec les embeddings locaux `ollama:nomic-embed-text`.
 
-![Veille Technologique et n8n](docs/screenshots/03_veille_n8n.png)
+![Importation des PDF Business Intelligence](docs/screenshots/01_import_bi_pdfs.png)
 
-### 4.4 Architecture Technique & Topologie Dynamique LangGraph
-Visualisation du graphe cyclique avec boucle conditionnelle de vérification critique et diagramme Mermaid généré dynamiquement depuis le `StateGraph` compilé.
+### 4.2 Assistant RAG Multi-PDF — Réponse & Citations Traçables (Projets 1 & 4)
+Analyse de l'étude de cas *NovaClav* générée par `llama3.2` avec restitution du coût industriel réel, des 3 scénarios de décision et de toutes les cartes de passages sources (fichier, page et score).
 
-![Architecture et Graphe LangGraph](docs/screenshots/04_architecture.png)
+![Réponse RAG NovaClav](docs/screenshots/02_rag_novaclav.png)
+
+![Passages sources et citations RAG](docs/screenshots/03_rag_citations.png)
+
+### 4.3 Orchestration Multi-Agents LangGraph (Projets 6 & 11)
+Exécution complète des 5 agents (*Supervisor*, *Bibliographe arXiv*, *Analyste RAG*, *Comparateur/Critique*, *Rédacteur*) sur *« Schéma en étoile et Power Query en Business Intelligence »*, suivie du tableau comparatif, de l'analyse critique et de l'export PDF.
+
+![Trace d'exécution des 5 agents](docs/screenshots/04_multi_agents_trace.png)
+
+![Tableau comparatif et validation critique](docs/screenshots/05_multi_agents_comparatif.png)
+
+### 4.4 Veille Technologique Automatisée & Workflow n8n (Projet 17)
+Génération d'un bulletin de veille sur `Business Intelligence, Power BI, Power Query`, collecte multi-sources (arXiv + HackerNews) et export direct du workflow n8n (`tech_watch_workflow.json`).
+
+![Bulletin de veille Business Intelligence](docs/screenshots/06_veille_bi_bulletin.png)
+
+![Sources collectées arXiv et HackerNews](docs/screenshots/07_veille_bi_sources.png)

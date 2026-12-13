@@ -107,6 +107,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         indexed = [asdict(store.ingest_pdf(pdf)) for pdf in sample_pdfs]
         return {"indexed": indexed, "stats": store.stats()}
 
+    @app.delete("/api/v1/documents")
+    def clear_documents() -> dict:
+        store = get_vector_store(cfg)
+        store.clear()
+        return {"cleared": True, "stats": store.stats()}
+
     @app.delete("/api/v1/documents/{doc_id}")
     def delete_document(doc_id: str) -> dict:
         store = get_vector_store(cfg)
@@ -191,6 +197,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/veille/history")
     def veille_history() -> dict:
         return {"digests": list_digests(settings=cfg)}
+
+    @app.delete("/api/v1/veille/history")
+    def clear_veille_history() -> dict:
+        removed = 0
+        for f in cfg.veille_path.glob("digest_*.json"):
+            f.unlink(missing_ok=True)
+            removed += 1
+        return {"cleared": removed}
 
     @app.get("/api/v1/veille/workflow-json")
     def get_n8n_workflow() -> JSONResponse:

@@ -462,6 +462,9 @@
         <button class="btn btn-secondary btn-sm" id="loadSamplesBtn" onclick="loadSamplePapers()">
           Charger les 3 articles scientifiques
         </button>
+        <button class="btn btn-secondary btn-sm" id="clearDocsBtn" onclick="clearAllDocs()" style="display:none; color:var(--danger); border-color:#fecdd3;">
+          Vider la bibliothèque
+        </button>
       </div>
       <div class="doc-list" id="docList"></div>
     </div>
@@ -503,7 +506,6 @@
       <button class="tab-btn active" onclick="switchTab('rag', this)">1. Assistant PDF (RAG)</button>
       <button class="tab-btn" onclick="switchTab('agents', this)">2. Synthèse Multi-Agents</button>
       <button class="tab-btn" onclick="switchTab('veille', this)">3. Veille Technologique</button>
-      <button class="tab-btn" onclick="switchTab('arch', this)">4. Flux & Workflow</button>
     </div>
 
     <!-- TAB 1: RAG -->
@@ -512,13 +514,8 @@
         <h3>Questions-Réponses sur Articles Scientifiques</h3>
         <p class="card-sub">Interrogez vos documents PDF importés et obtenez des réponses appuyées sur les passages exacts.</p>
         <div class="input-row">
-          <input type="text" id="ragQuestion" placeholder="Ex: Quelle est l'architecture du modèle RAG et ses avantages sur les tâches intensives en connaissances ?" />
+          <input type="text" id="ragQuestion" placeholder="Posez votre question sur les documents PDF importés..." />
           <button class="btn btn-primary" id="ragAskBtn" onclick="askRAG()">Analyser & Répondre</button>
-        </div>
-        <div class="chip-row">
-          <span class="chip" onclick="setRagQuestion('Comment fonctionne le modèle RAG combinant mémoire paramétrique et non-paramétrique ?')">Architecture RAG (Lewis et al.)</span>
-          <span class="chip" onclick="setRagQuestion('Quelles sont les différences entre Naive RAG, Advanced RAG et Modular RAG ?')">Naive vs Advanced vs Modular RAG</span>
-          <span class="chip" onclick="setRagQuestion('Comment Corrective RAG (CRAG) évalue-t-il et corrige-t-il la recherche documentaire ?')">Corrective RAG (CRAG)</span>
         </div>
         <div id="ragOutput"></div>
       </div>
@@ -531,19 +528,14 @@
         <p class="card-sub">
           Combine la recherche scientifique en ligne (arXiv & Wikipedia) avec vos PDF locaux pour produire un rapport comparatif complet en Markdown et PDF.
         </p>
-        <div class="input-row" style="margin-bottom:10px;">
-          <input type="text" id="researchTopic" placeholder="Sujet de recherche scientifique (ex: Retrieval-Augmented Generation and Corrective Agents)" />
+        <div class="input-row">
+          <input type="text" id="researchTopic" placeholder="Saisissez un sujet de recherche scientifique..." />
           <select id="researchMode" style="max-width:235px;">
             <option value="hybrid">Mode Hybride (PDF + arXiv)</option>
             <option value="pdf_only">Corpus PDF uniquement</option>
             <option value="web_only">Recherche Web arXiv uniquement</option>
           </select>
           <button class="btn btn-primary" id="runAgentsBtn" onclick="runMultiAgent()">Lancer la Synthèse</button>
-        </div>
-        <div class="chip-row">
-          <span class="chip" onclick="setResearchTopic('Retrieval-Augmented Generation and Corrective Reflection')">RAG & Corrective Reflection</span>
-          <span class="chip" onclick="setResearchTopic('Multi-Agent LLM Orchestration with LangGraph')">Multi-Agents LangGraph</span>
-          <span class="chip" onclick="setResearchTopic('Automated Scientific Literature Mining')">Veille & Synthèse Scientifique</span>
         </div>
       </div>
       <div id="agentsOutput"></div>
@@ -557,42 +549,13 @@
           Collecte des dernières publications arXiv et discussions techniques par thématique avec génération d'un bulletin quotidien et export du workflow n8n.
         </p>
         <div class="input-row">
-          <input type="text" id="veilleTopics" value="RAG, LangGraph, Multi-Agent Systems" placeholder="Thématiques séparées par des virgules" />
+          <input type="text" id="veilleTopics" placeholder="Thématiques à surveiller (ex: RAG, LangGraph, Multi-Agent Systems)" />
           <button class="btn btn-accent" id="runVeilleBtn" onclick="triggerVeille()">Générer le Bulletin</button>
-          <button class="btn btn-secondary" onclick="toggleWorkflowModal()">Exporter Workflow n8n</button>
+          <button class="btn btn-secondary" id="exportN8nBtn" onclick="downloadN8nWorkflow()">Exporter Workflow n8n</button>
+          <button class="btn btn-secondary" id="clearVeilleBtn" onclick="clearVeilleHistory()" style="display:none; color:var(--danger); border-color:#fecdd3;">Effacer</button>
         </div>
-      </div>
-      <div id="n8nJsonCard" class="card" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3>Workflow n8n (tech_watch_workflow.json)</h3>
-          <button class="btn btn-secondary btn-sm" onclick="downloadN8nWorkflow()">Télécharger .json</button>
-        </div>
-        <pre class="code-block" id="n8nJsonPre"></pre>
       </div>
       <div id="veilleOutput"></div>
-    </section>
-
-    <!-- TAB 4: FLUX & WORKFLOW -->
-    <section id="tab-arch" class="tab-content">
-      <div class="grid-2">
-        <div class="card">
-          <h3>Circuit d'Orchestration des Agents</h3>
-          <p class="card-sub">Enchaînement des étapes d'analyse, de comparaison critique et de rédaction.</p>
-          <div id="mermaidContainer" style="background:#fff9fb; border:1px solid var(--border); border-radius:12px; padding:16px; overflow:auto;"></div>
-        </div>
-        <div class="card">
-          <h3>Fonctionnement du Pipeline</h3>
-          <p class="card-sub">Étapes réalisées automatiquement lors d'une analyse :</p>
-          <div class="answer-box" style="margin-top:0;">
-            <ul>
-              <li><strong>1. Indexation RAG</strong> : Lecture page par page des PDF et recherche vectorielle des passages pertinents avec citation des sources.</li>
-              <li><strong>2. Recherche Bibliographique</strong> : Interrogation d'arXiv et Wikipedia pour enrichir l'état de l'art avec des travaux récents.</li>
-              <li><strong>3. Analyse & Critique</strong> : Croisement des sources locales et externes dans un tableau comparatif avec boucle de vérification.</li>
-              <li><strong>4. Rédaction & Veille</strong> : Export du rapport final au format PDF et planification de la veille quotidienne via n8n.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
     </section>
   </main>
 
@@ -652,7 +615,6 @@
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
-      if (name === 'arch') loadGraphDiagram();
       if (name === 'veille') loadVeilleHistory();
     }
 
@@ -674,10 +636,13 @@
       document.getElementById('metricDigests').textContent = veilleData.digests.length;
       document.getElementById('docCountBadge').textContent = `${docsData.documents.length} PDF`;
 
+      const clearDocsBtn = document.getElementById('clearDocsBtn');
       const listEl = document.getElementById('docList');
       if (!docsData.documents.length) {
+        clearDocsBtn.style.display = 'none';
         listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); padding:6px 2px;">Aucun document indexé. Importez un PDF ou chargez les articles scientifiques.</div>';
       } else {
+        clearDocsBtn.style.display = 'inline-flex';
         listEl.innerHTML = docsData.documents.map(d => `
           <div class="doc-item">
             <div>
@@ -688,6 +653,12 @@
           </div>
         `).join('');
       }
+    }
+
+    async function clearAllDocs() {
+      await fetch('/api/v1/documents', { method: 'DELETE' });
+      document.getElementById('ragOutput').innerHTML = '';
+      await refreshHealthAndDocs();
     }
 
     document.getElementById('providerSelect').addEventListener('change', refreshHealthAndDocs);
@@ -847,10 +818,13 @@
       const res = await fetch('/api/v1/veille/history');
       const data = await res.json();
       const out = document.getElementById('veilleOutput');
+      const clearBtn = document.getElementById('clearVeilleBtn');
       if (!data.digests.length) {
-        out.innerHTML = '<div class="card"><p class="card-sub" style="margin:0;">Aucun bulletin généré pour le moment. Cliquez sur « Générer le Bulletin » pour lancer la veille.</p></div>';
+        clearBtn.style.display = 'none';
+        out.innerHTML = '<div class="card"><p class="card-sub" style="margin:0;">Aucun bulletin généré pour le moment. Saisissez vos thématiques puis cliquez sur « Générer le Bulletin ».</p></div>';
         return;
       }
+      clearBtn.style.display = 'inline-flex';
       out.innerHTML = data.digests.map(d => `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -879,62 +853,25 @@
       `).join('');
     }
 
-    let cachedN8nJson = null;
-    async function toggleWorkflowModal() {
-      const card = document.getElementById('n8nJsonCard');
-      if (card.style.display === 'block') { card.style.display = 'none'; return; }
-      const res = await fetch('/api/v1/veille/workflow-json');
-      cachedN8nJson = await res.json();
-      document.getElementById('n8nJsonPre').textContent = JSON.stringify(cachedN8nJson, null, 2);
-      card.style.display = 'block';
+    async function clearVeilleHistory() {
+      await fetch('/api/v1/veille/history', { method: 'DELETE' });
+      await loadVeilleHistory();
+      await refreshHealthAndDocs();
     }
 
-    function downloadN8nWorkflow() {
-      if (!cachedN8nJson) return;
-      const blob = new Blob([JSON.stringify(cachedN8nJson, null, 2)], { type: 'application/json' });
+    async function downloadN8nWorkflow() {
+      const btn = document.getElementById('exportN8nBtn');
+      const res = await fetch('/api/v1/veille/workflow-json');
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'tech_watch_workflow.json';
       a.click();
-    }
-
-    async function loadGraphDiagram() {
-      const container = document.getElementById('mermaidContainer');
-      container.innerHTML = `
-        <svg viewBox="0 0 640 295" width="100%" style="max-width:620px; display:block; margin:auto;">
-          <defs>
-            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#db2777"/>
-            </marker>
-            <marker id="arr-warn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#f43f5e"/>
-            </marker>
-          </defs>
-          <rect x="20" y="145" width="105" height="44" rx="12" fill="#fce7f3" stroke="#ec4899" stroke-width="1.6"/>
-          <text x="72" y="171" fill="#831843" font-size="11" text-anchor="middle" font-weight="700">Supervisor</text>
-
-          <rect x="160" y="90" width="125" height="44" rx="12" fill="#fdf4ff" stroke="#c084fc" stroke-width="1.6"/>
-          <text x="222" y="116" fill="#6b21a8" font-size="11" text-anchor="middle" font-weight="700">1. Bibliographer</text>
-
-          <rect x="160" y="210" width="125" height="44" rx="12" fill="#fdf4ff" stroke="#c084fc" stroke-width="1.6"/>
-          <text x="222" y="236" fill="#6b21a8" font-size="11" text-anchor="middle" font-weight="700">2. RAG Analyst</text>
-
-          <rect x="330" y="145" width="135" height="44" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.6"/>
-          <text x="397" y="171" fill="#9f1239" font-size="11" text-anchor="middle" font-weight="700">3. Comparator/Critic</text>
-
-          <rect x="505" y="145" width="115" height="44" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
-          <text x="562" y="171" fill="#065f46" font-size="11" text-anchor="middle" font-weight="700">4. Report Writer</text>
-
-          <line x1="125" y1="155" x2="158" y2="115" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="125" y1="180" x2="158" y2="228" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="222" y1="134" x2="222" y2="206" stroke="#a855f7" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr)"/>
-          <line x1="285" y1="115" x2="330" y2="155" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="285" y1="230" x2="330" y2="178" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
-          <line x1="465" y1="167" x2="501" y2="167" stroke="#db2777" stroke-width="1.8" marker-end="url(#arr)"/>
-          <path d="M 397 145 Q 235 -15 72 141" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4,4" marker-end="url(#arr-warn)"/>
-          <text x="235" y="34" fill="#be123c" font-size="10.5" text-anchor="middle" font-weight="600">boucle conditionnelle si couverture insuffisante</text>
-        </svg>
-      `;
+      if (btn) {
+        btn.textContent = 'Workflow téléchargé ✓';
+        setTimeout(() => { btn.textContent = 'Exporter Workflow n8n'; }, 2000);
+      }
     }
 
     refreshHealthAndDocs();
