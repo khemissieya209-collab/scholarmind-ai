@@ -193,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "answer": result.answer,
             "citations": [asdict(c) for c in result.citations],
             "provider": asdict(result.provider) if result.provider else None,
+            "citation_check": result.citation_check,
         }
 
     @app.get("/api/v1/agents/graph")

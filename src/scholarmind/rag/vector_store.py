@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -197,13 +198,31 @@ class HybridPersistentVectorStore:
         self._embedding_backend = "tfidf"
         self._save()
 
+    @staticmethod
+    def _chunk_quality_factor(text: str) -> float:
+        """Downrank noisy raw table/numeric/bibliography chunks in favor of explanatory prose."""
+        cleaned = " ".join(text.split())
+        if len(cleaned) < 40:
+            return 0.5
+        tokens = cleaned.split()
+        numeric_tokens = sum(1 for t in tokens if re.fullmatch(r"[\d.,%+-]+", t))
+        numeric_token_ratio = numeric_tokens / max(len(tokens), 1)
+        factor = 1.0
+        if numeric_token_ratio > 0.22:
+            factor *= 0.45
+        if "✓" in cleaned or "✗" in cleaned or re.search(r"\bTABLE\s+[IVX0-9]+\b", cleaned):
+            factor *= 0.65
+        if cleaned.lower().startswith(("references", "bibliography", "[1]")) or len(re.findall(r"\[\d+\]", cleaned)) >= 4:
+            factor *= 0.72
+        return factor
+
     def similarity_search_with_score(
         self,
         query: str,
         k: int = 5,
         doc_ids: list[str] | None = None,
     ) -> list[tuple[Document, float]]:
-        """Retrieve top-k relevant Document chunks along with similarity scores in [0, 1]."""
+        """Retrieve top-k relevant Document chunks with multi-PDF balance and quality scoring."""
         if not self.chunks or not query.strip():
             return []
 
@@ -231,15 +250,48 @@ class HybridPersistentVectorStore:
                     logger.warning("Dense query embedding failed, falling back to TF-IDF: %s", exc)
 
         if dense_scores is not None:
-            scores = 0.75 * np.clip(dense_scores, 0.0, 1.0) + 0.25 * np.clip(lexical_scores, 0.0, 1.0)
+            raw_scores = 0.75 * np.clip(dense_scores, 0.0, 1.0) + 0.25 * np.clip(lexical_scores, 0.0, 1.0)
         else:
-            scores = lexical_scores
+            raw_scores = lexical_scores
 
-        top_order = np.argsort(scores)[::-1][:k]
+        query_tokens = {tok for tok in re.findall(r"[a-z0-9]{3,}", query.lower())}
+        adjusted_scores = np.zeros(len(candidate_indices), dtype=np.float64)
+        for pos, idx in enumerate(candidate_indices):
+            chunk = self.chunks[idx]
+            meta_haystack = f"{chunk['metadata'].get('source', '')} {chunk['metadata'].get('title', '')}".lower()
+            meta_hits = sum(1 for tok in query_tokens if tok in meta_haystack)
+            meta_bonus = min(0.08, 0.03 * meta_hits)
+            quality = self._chunk_quality_factor(chunk["content"])
+            adjusted_scores[pos] = np.clip((float(raw_scores[pos]) + meta_bonus) * quality, 0.0, 1.0)
+
+        # Ensure multi-PDF diversity when searching across multiple documents with no doc_ids filter
+        selected_positions: list[int] = []
+        ranked_positions = [int(p) for p in np.argsort(adjusted_scores)[::-1]]
+        distinct_docs = {self.chunks[candidate_indices[p]]["metadata"].get("doc_id") for p in ranked_positions}
+
+        if not doc_ids and len(distinct_docs) > 1 and k >= len(distinct_docs):
+            max_score = float(adjusted_scores[ranked_positions[0]]) if ranked_positions else 0.0
+            floor = max(0.03, 0.25 * max_score)
+            seen_docs: set[str] = set()
+            for pos in ranked_positions:
+                d_id = str(self.chunks[candidate_indices[pos]]["metadata"].get("doc_id", ""))
+                if d_id not in seen_docs and float(adjusted_scores[pos]) >= floor:
+                    seen_docs.add(d_id)
+                    selected_positions.append(pos)
+                    if len(selected_positions) >= k:
+                        break
+
+        for pos in ranked_positions:
+            if len(selected_positions) >= k:
+                break
+            if pos not in selected_positions:
+                selected_positions.append(pos)
+
+        selected_positions.sort(key=lambda p: float(adjusted_scores[p]), reverse=True)
         results: list[tuple[Document, float]] = []
-        for pos in top_order:
+        for pos in selected_positions[:k]:
             chunk = self.chunks[candidate_indices[pos]]
-            score = float(np.clip(scores[pos], 0.0, 1.0))
+            score = float(np.clip(adjusted_scores[pos], 0.0, 1.0))
             results.append(
                 (
                     Document(page_content=chunk["content"], metadata=dict(chunk["metadata"])),

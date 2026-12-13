@@ -11,7 +11,7 @@ from scholarmind.agents.graph import get_graph_mermaid, run_research_pipeline
 from scholarmind.api.server import create_app
 from scholarmind.config import Settings
 from scholarmind.rag.pdf_loader import load_and_chunk_pdf
-from scholarmind.rag.rag_chain import answer_question
+from scholarmind.rag.rag_chain import SourceCitation, answer_question, verify_inline_citations
 from scholarmind.rag.vector_store import HybridPersistentVectorStore
 
 SAMPLE_DIR = Path(__file__).resolve().parents[1] / "data" / "sample_papers"
@@ -69,6 +69,14 @@ def test_rag_answer_with_citations(isolated_settings: Settings) -> None:
     for pdf in sorted(isolated_settings.sample_papers_path.glob("*.pdf")):
         store.ingest_pdf(pdf)
 
+    # Multi-PDF balanced retrieval should cover all 3 sample papers when k >= 3
+    multi_hits = store.similarity_search_with_score(
+        "Compare Retrieval-Augmented Generation, Gao survey, and Corrective RAG",
+        k=6,
+    )
+    distinct_sources = {doc.metadata["source"] for doc, _ in multi_hits}
+    assert len(distinct_sources) == 3
+
     ans = answer_question(
         "How does Retrieval-Augmented Generation combine parametric and non-parametric memory?",
         top_k=4,
@@ -78,7 +86,18 @@ def test_rag_answer_with_citations(isolated_settings: Settings) -> None:
     )
     assert ans.answer
     assert len(ans.citations) >= 1
+    assert ans.citation_check.get("all_verified") is True
     assert ans.provider is not None and ans.provider.mode == "local"
+
+    # Inline citation verifier must flag hallucinated page numbers
+    checked_text, audit = verify_inline_citations(
+        "Affirmation [Source: a.pdf, p.2] et erreur [Source: a.pdf, p.99].",
+        [SourceCitation(source="a.pdf", title="A", page=2, score=0.9, excerpt="...")],
+    )
+    assert "[Source: a.pdf, p.2]" in checked_text
+    assert "[Citation à vérifier: a.pdf, p.99]" in checked_text
+    assert audit["verified_citations"] == 1
+    assert audit["all_verified"] is False
 
 
 def test_langgraph_multi_agent_pipeline(isolated_settings: Settings) -> None:
