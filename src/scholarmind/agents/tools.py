@@ -91,7 +91,7 @@ class ArxivPaper:
 def _extract_keywords(clean_query: str) -> list[str]:
     ascii_text = unicodedata.normalize("NFKD", clean_query).encode("ascii", "ignore").decode("ascii")
     raw_tokens = [t.strip(",.;:!?()[]{}\"'") for t in ascii_text.split()]
-    return [t for t in raw_tokens if len(t) >= 3 and t.lower() not in _STOPWORDS]
+    return [t for t in raw_tokens if len(t) >= 2 and t.lower() not in _STOPWORDS]
 
 
 def _query_arxiv_api(search_expr: str, max_results: int, timeout: float) -> list[dict[str, Any]]:

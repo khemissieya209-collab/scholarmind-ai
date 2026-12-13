@@ -157,7 +157,7 @@ Ouvrez ensuite votre navigateur sur :
 ### Intégration avec n8n (Projet 17)
 1. Lancez **n8n** (`npx n8n` ou via Docker).
 2. Importez le fichier [`n8n/tech_watch_workflow.json`](n8n/tech_watch_workflow.json).
-3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker) avec l'en-tête `x-n8n-secret: scholarmind-dev-secret`.
+3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker) avec l'en-tête `x-n8n-secret: scholarmind-dev-secret`, et configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
 4. Vous pouvez également tester le pipeline directement depuis l'onglet **3. Veille Technologique & n8n** de l'interface Web.
 
 ### Lancer les Tests Automatisés
@@ -174,7 +174,7 @@ pytest tests -v
 
 ![Aperçu animé de la démonstration](docs/demo_preview.gif)
 
-🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind.webm`)](docs/demo_scholarmind.webm)** *(1 min 40 s — importation des 3 PDF de Business Intelligence, RAG avec citations, synthèse multi-agents LangGraph, veille technologique et export n8n).*
+🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind_bi.webm`)](docs/demo_scholarmind_bi.webm)** *(1 min 40 s — importation des 3 PDF de Business Intelligence, RAG avec citations, synthèse multi-agents LangGraph, veille technologique et export n8n).*
 
 ---
 

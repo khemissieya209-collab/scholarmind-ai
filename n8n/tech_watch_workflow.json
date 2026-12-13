@@ -43,7 +43,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/api/v1/veille/webhook",
+        "url": "http://127.0.0.1:8000/api/v1/veille/webhook",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -83,6 +83,8 @@
     },
     {
       "parameters": {
+        "fromEmail": "khemissieya209@gmail.com",
+        "toEmail": "khemissieya209@gmail.com",
         "subject": "=Veille IA Quotidienne ScholarMind — {{$json.digest_id}}",
         "text": "={{$json.executive_summary_md}}",
         "options": {}
