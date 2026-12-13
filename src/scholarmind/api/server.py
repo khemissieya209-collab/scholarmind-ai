@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import shutil
 from dataclasses import asdict
@@ -9,6 +10,8 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+
+MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB per uploaded PDF
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -90,11 +93,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for upload in files:
             if not upload.filename or not upload.filename.lower().endswith(".pdf"):
                 raise HTTPException(status_code=400, detail=f"Fichier non PDF ignoré : {upload.filename}")
+            content = await upload.read()
+            if len(content) > MAX_PDF_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Fichier trop volumineux ({upload.filename} > 25 Mo).",
+                )
+            if not content.lstrip()[:16].startswith(b"%PDF-"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Contenu PDF invalide (en-tête %PDF manquant) : {upload.filename}",
+                )
             safe_name = Path(upload.filename).name
             dest = cfg.uploads_path / safe_name
-            with dest.open("wb") as buffer:
-                shutil.copyfileobj(upload.file, buffer)
-            info = store.ingest_pdf(dest)
+            dest.write_bytes(content)
+            try:
+                info = store.ingest_pdf(dest)
+            except Exception as exc:
+                dest.unlink(missing_ok=True)
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Impossible d'analyser le PDF '{safe_name}' : {exc}",
+                ) from exc
+            if info.num_chunks == 0:
+                store.delete_document(info.doc_id)
+                dest.unlink(missing_ok=True)
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Le PDF '{safe_name}' ne contient aucun texte exploitable.",
+                )
             indexed.append(asdict(info))
         return {"indexed": indexed, "stats": store.stats()}
 
@@ -177,14 +204,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Rapport PDF introuvable.")
         return FileResponse(path=target, media_type="application/pdf", filename=safe_name)
 
+    @app.post("/api/v1/veille/run")
+    def veille_dashboard_run(payload: VeilleWebhookRequest) -> dict:
+        """Internal endpoint used by the local web dashboard to trigger tech watch."""
+        digest = run_tech_watch(
+            topics=payload.topics,
+            trigger_source="dashboard_ui",
+            preferred_provider=payload.preferred_provider,
+            external_items=payload.external_items,
+            settings=cfg,
+        )
+        return digest.to_dict()
+
     @app.post("/api/v1/veille/webhook")
     def veille_webhook(
         payload: VeilleWebhookRequest,
         x_n8n_secret: str | None = Header(default=None),
     ) -> dict:
-        # Validate secret when explicitly sent by external n8n caller; allow dashboard simulator seamlessly
-        if payload.trigger_source == "n8n_scheduled_workflow" and x_n8n_secret != cfg.n8n_webhook_secret:
-            raise HTTPException(status_code=401, detail="En-tête x-n8n-secret invalide.")
+        """Authenticated webhook endpoint for n8n and external automation callers."""
+        if not x_n8n_secret or not hmac.compare_digest(x_n8n_secret, cfg.n8n_webhook_secret):
+            raise HTTPException(status_code=401, detail="En-tête x-n8n-secret manquant ou invalide.")
         digest = run_tech_watch(
             topics=payload.topics,
             trigger_source=payload.trigger_source,

@@ -101,23 +101,24 @@ def run_tech_watch(
             )
 
     seen_titles: set[str] = {i.title.lower() for i in collected}
-    for topic in active_topics[:4]:
-        for paper in search_arxiv(topic, max_results=2):
-            if paper["title"].lower() not in seen_titles:
-                seen_titles.add(paper["title"].lower())
-                collected.append(
-                    WatchItem(
-                        title=paper["title"],
-                        source=f"arXiv ({paper['source_mode']})",
-                        published=paper["published"],
-                        url=paper["url"],
-                        summary=paper["summary"],
+    if len(collected) < 3:
+        for topic in active_topics[:4]:
+            for paper in search_arxiv(topic, max_results=2):
+                if paper["title"].lower() not in seen_titles:
+                    seen_titles.add(paper["title"].lower())
+                    collected.append(
+                        WatchItem(
+                            title=paper["title"],
+                            source=f"arXiv ({paper['source_mode']})",
+                            published=paper["published"],
+                            url=paper["url"],
+                            summary=paper["summary"],
+                        )
                     )
-                )
-        for hn_item in _fetch_hackernews_ai(topic, limit=1):
-            if hn_item.title.lower() not in seen_titles:
-                seen_titles.add(hn_item.title.lower())
-                collected.append(hn_item)
+            for hn_item in _fetch_hackernews_ai(topic, limit=1):
+                if hn_item.title.lower() not in seen_titles:
+                    seen_titles.add(hn_item.title.lower())
+                    collected.append(hn_item)
 
     llm, status = get_chat_model(preferred_mode=preferred_provider, settings=cfg)
     bullet_input = "\n".join(

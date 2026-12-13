@@ -136,7 +136,7 @@ def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:
     assert pdf_url.startswith("/api/v1/reports/")
     assert client.get(pdf_url).status_code == 200
 
-    # n8n webhook auth failure on invalid secret
+    # n8n webhook auth failure on invalid secret OR missing secret regardless of trigger_source
     bad_n8n = client.post(
         "/api/v1/veille/webhook",
         json={"topics": ["RAG"], "trigger_source": "n8n_scheduled_workflow", "preferred_provider": "local"},
@@ -144,14 +144,43 @@ def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:
     )
     assert bad_n8n.status_code == 401
 
-    # Valid n8n webhook execution
+    bypass_attempt = client.post(
+        "/api/v1/veille/webhook",
+        json={"topics": ["RAG"], "trigger_source": "dashboard_simulator", "preferred_provider": "local"},
+    )
+    assert bypass_attempt.status_code == 401
+
+    # Valid n8n webhook execution with external_items
     ok_n8n = client.post(
         "/api/v1/veille/webhook",
-        json={"topics": ["RAG", "LangGraph"], "trigger_source": "n8n_scheduled_workflow", "preferred_provider": "local"},
+        json={
+            "topics": ["RAG", "LangGraph"],
+            "trigger_source": "n8n_scheduled_workflow",
+            "preferred_provider": "local",
+            "external_items": [
+                {"title": "Item 1", "source": "arXiv (n8n)", "published": "2026-12-13", "url": "https://arxiv.org/abs/1", "summary": "Summary 1"},
+                {"title": "Item 2", "source": "arXiv (n8n)", "published": "2026-12-13", "url": "https://arxiv.org/abs/2", "summary": "Summary 2"},
+                {"title": "Item 3", "source": "HackerNews (n8n)", "published": "2026-12-13", "url": "https://news.ycombinator.com/1", "summary": "Summary 3"},
+            ],
+        },
         headers={"x-n8n-secret": isolated_settings.n8n_webhook_secret},
     )
     assert ok_n8n.status_code == 200
     assert ok_n8n.json()["digest_id"].startswith("digest_")
+    assert len(ok_n8n.json()["items"]) == 3
+
+    # Upload validation: fake PDF bytes -> 400; oversized -> 413
+    fake_pdf = client.post(
+        "/api/v1/documents/upload",
+        files=[("files", ("fake.pdf", b"not a valid pdf header", "application/pdf"))],
+    )
+    assert fake_pdf.status_code == 400
+
+    big_pdf = client.post(
+        "/api/v1/documents/upload",
+        files=[("files", ("huge.pdf", b"%PDF-1.4\n" + b"0" * (26 * 1024 * 1024), "application/pdf"))],
+    )
+    assert big_pdf.status_code == 413
 
     wf_res = client.get("/api/v1/veille/workflow-json")
     assert wf_res.status_code == 200

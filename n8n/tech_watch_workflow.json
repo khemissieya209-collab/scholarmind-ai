@@ -16,7 +16,7 @@
       "name": "Déclencheur Quotidien (08:00)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [180, 300]
     },
     {
       "parameters": {
@@ -27,7 +27,7 @@
       "name": "Collecte Flux arXiv",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 220]
+      "position": [400, 300]
     },
     {
       "parameters": {
@@ -38,7 +38,17 @@
       "name": "Collecte HackerNews IA",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 400]
+      "position": [620, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const external_items = [];\n\n// 1. Parse HackerNews Algolia hits\nfor (const item of $('Collecte HackerNews IA').all()) {\n  const hits = item.json?.hits || [];\n  for (const h of hits) {\n    if (h.title) {\n      external_items.push({\n        title: String(h.title).trim(),\n        source: 'HackerNews (n8n)',\n        published: String(h.created_at || '').slice(0, 10),\n        url: h.url || `https://news.ycombinator.com/item?id=${h.objectID || ''}`,\n        summary: `Discussion technique (${h.points || 0} points, ${h.num_comments || 0} commentaires).`\n      });\n    }\n  }\n}\n\n// 2. Parse arXiv Atom entries\nfor (const item of $('Collecte Flux arXiv').all()) {\n  const xml = typeof item.json?.data === 'string' ? item.json.data : String(item.json || '');\n  const entries = xml.match(/<entry>[\\s\\S]*?<\\/entry>/g) || [];\n  for (const entry of entries.slice(0, 5)) {\n    const titleMatch = entry.match(/<title>([\\s\\S]*?)<\\/title>/);\n    const summaryMatch = entry.match(/<summary>([\\s\\S]*?)<\\/summary>/);\n    const idMatch = entry.match(/<id>([\\s\\S]*?)<\\/id>/);\n    const pubMatch = entry.match(/<published>([\\s\\S]*?)<\\/published>/);\n    if (titleMatch) {\n      external_items.push({\n        title: titleMatch[1].replace(/\\s+/g, ' ').trim(),\n        source: 'arXiv (n8n)',\n        published: (pubMatch?.[1] || '').slice(0, 10),\n        url: (idMatch?.[1] || '').trim(),\n        summary: (summaryMatch?.[1] || '').replace(/\\s+/g, ' ').trim().slice(0, 320)\n      });\n    }\n  }\n}\n\nreturn [{\n  json: {\n    topics: ['RAG', 'LangGraph', 'Multi-Agent Systems'],\n    trigger_source: 'n8n_scheduled_workflow',\n    preferred_provider: 'auto',\n    external_items\n  }\n}];"
+      },
+      "id": "normalize-feeds",
+      "name": "Normaliser & Préparer external_items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [840, 300]
     },
     {
       "parameters": {
@@ -55,14 +65,14 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"topics\": [\"RAG\", \"LangGraph\", \"Multi-Agent Systems\"],\n  \"trigger_source\": \"n8n_scheduled_workflow\",\n  \"preferred_provider\": \"auto\"\n}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
       "id": "scholarmind-webhook",
       "name": "Agent IA ScholarMind (Synthèse & Digest)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [740, 300]
+      "position": [1080, 300]
     },
     {
       "parameters": {
@@ -79,7 +89,7 @@
       "name": "Vérifier Digest Généré",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [980, 300]
+      "position": [1310, 300]
     },
     {
       "parameters": {
@@ -93,24 +103,26 @@
       "name": "Envoyer Rapport Quotidien (Email)",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [1240, 260]
+      "position": [1550, 260]
     }
   ],
   "connections": {
     "Déclencheur Quotidien (08:00)": {
       "main": [
-        [
-          { "node": "Collecte Flux arXiv", "type": "main", "index": 0 },
-          { "node": "Collecte HackerNews IA", "type": "main", "index": 0 }
-        ]
+        [{ "node": "Collecte Flux arXiv", "type": "main", "index": 0 }]
       ]
     },
     "Collecte Flux arXiv": {
       "main": [
-        [{ "node": "Agent IA ScholarMind (Synthèse & Digest)", "type": "main", "index": 0 }]
+        [{ "node": "Collecte HackerNews IA", "type": "main", "index": 0 }]
       ]
     },
     "Collecte HackerNews IA": {
+      "main": [
+        [{ "node": "Normaliser & Préparer external_items", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normaliser & Préparer external_items": {
       "main": [
         [{ "node": "Agent IA ScholarMind (Synthèse & Digest)", "type": "main", "index": 0 }]
       ]
