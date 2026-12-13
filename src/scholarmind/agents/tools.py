@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, asdict
 from typing import Any
@@ -10,6 +11,14 @@ from typing import Any
 import requests
 
 logger = logging.getLogger(__name__)
+
+_STOPWORDS = {
+    "a", "au", "aux", "avec", "ce", "ces", "dans", "de", "des", "du", "en",
+    "et", "est", "il", "la", "le", "les", "leur", "ou", "par", "pas", "pour",
+    "que", "qui", "se", "sur", "un", "une", "vos", "votre",
+    "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
+    "is", "of", "on", "or", "that", "the", "to", "using", "what", "with",
+}
 
 OFFLINE_ARXIV_FALLBACK: list[dict[str, Any]] = [
     {
@@ -79,55 +88,79 @@ class ArxivPaper:
         return asdict(self)
 
 
+def _extract_keywords(clean_query: str) -> list[str]:
+    ascii_text = unicodedata.normalize("NFKD", clean_query).encode("ascii", "ignore").decode("ascii")
+    raw_tokens = [t.strip(",.;:!?()[]{}\"'") for t in ascii_text.split()]
+    return [t for t in raw_tokens if len(t) >= 3 and t.lower() not in _STOPWORDS]
+
+
+def _query_arxiv_api(search_expr: str, max_results: int, timeout: float) -> list[dict[str, Any]]:
+    url = "https://export.arxiv.org/api/query"
+    params = {
+        "search_query": search_expr,
+        "start": 0,
+        "max_results": max_results,
+        "sortBy": "relevance",
+        "sortOrder": "descending",
+    }
+    resp = requests.get(
+        url,
+        params=params,
+        timeout=timeout,
+        headers={"User-Agent": "ScholarMindAI/1.0 (Academic Research Platform)"},
+    )
+    resp.raise_for_status()
+    root = ET.fromstring(resp.text)
+    ns = {"atom": "http://www.w3.org/2005/Atom"}
+    papers: list[dict[str, Any]] = []
+    for entry in root.findall("atom:entry", ns):
+        raw_id = (entry.findtext("atom:id", default="", namespaces=ns) or "").strip()
+        short_id = raw_id.rsplit("/", 1)[-1] if raw_id else "arXiv"
+        title = " ".join((entry.findtext("atom:title", default="", namespaces=ns) or "").split())
+        summary = " ".join((entry.findtext("atom:summary", default="", namespaces=ns) or "").split())
+        published = (entry.findtext("atom:published", default="", namespaces=ns) or "")[:4]
+        authors = [
+            (a.findtext("atom:name", default="", namespaces=ns) or "").strip()
+            for a in entry.findall("atom:author", ns)
+        ][:4]
+        if title:
+            papers.append(
+                ArxivPaper(
+                    id=f"arXiv:{short_id}",
+                    title=title,
+                    authors=[a for a in authors if a],
+                    published=published or "2025",
+                    summary=summary[:420],
+                    url=raw_id or f"https://arxiv.org/abs/{short_id}",
+                    source_mode="live_arxiv",
+                ).to_dict()
+            )
+    return papers
+
+
 def search_arxiv(query: str, max_results: int = 4, timeout: float = 6.0) -> list[dict[str, Any]]:
     """Query arXiv Atom API and return normalized papers, falling back cleanly if offline."""
     clean_query = " ".join(query.strip().split())
     if not clean_query:
         return []
 
-    url = "https://export.arxiv.org/api/query"
-    params = {
-        "search_query": f"all:{clean_query}",
-        "start": 0,
-        "max_results": max_results,
-        "sortBy": "relevance",
-        "sortOrder": "descending",
-    }
+    keywords = _extract_keywords(clean_query)
+    candidate_exprs: list[str] = []
+    if len(keywords) >= 2:
+        candidate_exprs.append(" AND ".join(f"all:{t}" for t in keywords[:3]))
+        if len(keywords) > 3:
+            candidate_exprs.append(" AND ".join(f"all:{t}" for t in keywords[-2:]))
+        candidate_exprs.append(" OR ".join(f"all:{t}" for t in keywords[:5]))
+    elif keywords:
+        candidate_exprs.append(f"all:{keywords[0]}")
+    else:
+        candidate_exprs.append(f"all:{clean_query}")
+
     try:
-        resp = requests.get(
-            url,
-            params=params,
-            timeout=timeout,
-            headers={"User-Agent": "ScholarMindAI/1.0 (Academic Research Platform)"},
-        )
-        resp.raise_for_status()
-        root = ET.fromstring(resp.text)
-        ns = {"atom": "http://www.w3.org/2005/Atom"}
-        papers: list[dict[str, Any]] = []
-        for entry in root.findall("atom:entry", ns):
-            raw_id = (entry.findtext("atom:id", default="", namespaces=ns) or "").strip()
-            short_id = raw_id.rsplit("/", 1)[-1] if raw_id else "arXiv"
-            title = " ".join((entry.findtext("atom:title", default="", namespaces=ns) or "").split())
-            summary = " ".join((entry.findtext("atom:summary", default="", namespaces=ns) or "").split())
-            published = (entry.findtext("atom:published", default="", namespaces=ns) or "")[:4]
-            authors = [
-                (a.findtext("atom:name", default="", namespaces=ns) or "").strip()
-                for a in entry.findall("atom:author", ns)
-            ][:4]
-            if title:
-                papers.append(
-                    ArxivPaper(
-                        id=f"arXiv:{short_id}",
-                        title=title,
-                        authors=[a for a in authors if a],
-                        published=published or "2025",
-                        summary=summary[:420],
-                        url=raw_id or f"https://arxiv.org/abs/{short_id}",
-                        source_mode="live_arxiv",
-                    ).to_dict()
-                )
-        if papers:
-            return papers
+        for expr in candidate_exprs:
+            papers = _query_arxiv_api(expr, max_results=max_results, timeout=timeout)
+            if papers:
+                return papers
     except Exception as exc:
         logger.info("arXiv live query unavailable (%s); using curated fallback corpus.", exc)
 
