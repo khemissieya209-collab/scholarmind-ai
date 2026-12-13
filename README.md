@@ -157,7 +157,7 @@ Ouvrez ensuite votre navigateur sur :
 ### Intégration avec n8n (Projet 17)
 1. Lancez **n8n** (`npx n8n` ou via Docker).
 2. Importez le fichier [`n8n/tech_watch_workflow.json`](n8n/tech_watch_workflow.json).
-3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker) avec l'en-tête `x-n8n-secret: scholarmind-dev-secret`, et configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
+3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker) avec l'en-tête `x-n8n-secret` correspondant à votre variable `N8N_WEBHOOK_SECRET` définie dans `.env`, et configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
 4. Vous pouvez également tester le pipeline directement depuis l'onglet **3. Veille Technologique & n8n** de l'interface Web.
 
 ### Lancer les Tests Automatisés

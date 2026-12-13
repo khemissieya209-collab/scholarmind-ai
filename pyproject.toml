@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "scholarmind-ai"
 version = "1.0.0"
-description = "Plateforme Multi-Agents de Recherche Scientifique, RAG Multi-PDF et Veille Technologique Automatisée (LangChain, LangGraph, Ollama, FastAPI, Streamlit, n8n)"
+description = "Plateforme Multi-Agents de Recherche Scientifique, RAG Multi-PDF et Veille Technologique Automatisée (LangChain, LangGraph, Ollama, FastAPI, HTML5/CSS3/JS, n8n)"
 readme = "README.md"
 requires-python = ">=3.11"
 
