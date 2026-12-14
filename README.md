@@ -174,7 +174,7 @@ pytest tests -v
 
 ![Aperçu animé de la démonstration](docs/demo_preview.gif)
 
-🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind_bi.webm`)](docs/demo_scholarmind_bi.webm)** *(1 min 40 s — importation des 3 PDF de Business Intelligence, RAG avec citations, synthèse multi-agents LangGraph, veille technologique et export n8n).*
+🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind_bi.webm`)](docs/demo_scholarmind_bi.webm)** *(1 min 14 s — importation des 3 PDF de Business Intelligence, RAG avec citations vérifiées, synthèse multi-agents LangGraph en corpus local strict, veille technologique et export n8n).*
 
 ---
 
