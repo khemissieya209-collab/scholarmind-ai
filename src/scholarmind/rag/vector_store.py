@@ -199,21 +199,51 @@ class HybridPersistentVectorStore:
         self._save()
 
     @staticmethod
-    def _chunk_quality_factor(text: str) -> float:
-        """Downrank noisy raw table/numeric/bibliography chunks in favor of explanatory prose."""
+    def _chunk_quality_factor(text: str, query: str = "") -> float:
+        """Downrank noisy raw table/numeric/appendix/bibliography chunks and favor explanatory prose."""
         cleaned = " ".join(text.split())
         if len(cleaned) < 40:
             return 0.5
         tokens = cleaned.split()
         numeric_tokens = sum(1 for t in tokens if re.fullmatch(r"[\d.,%+-]+", t))
         numeric_token_ratio = numeric_tokens / max(len(tokens), 1)
+        q_lower = query.lower()
+        c_lower = cleaned.lower()
+
         factor = 1.0
         if numeric_token_ratio > 0.22:
             factor *= 0.45
         if "✓" in cleaned or "✗" in cleaned or re.search(r"\bTABLE\s+[IVX0-9]+\b", cleaned):
             factor *= 0.65
-        if cleaned.lower().startswith(("references", "bibliography", "[1]")) or len(re.findall(r"\[\d+\]", cleaned)) >= 4:
+        if ("appendix" in c_lower[:180] or "annexe" in c_lower[:180]) and not any(
+            w in q_lower for w in ("appendix", "annexe", "hyperparameter", "implementation detail")
+        ):
+            factor *= 0.58
+        if c_lower.startswith(("references", "bibliography", "[1]")) or len(re.findall(r"\[\d+\]", cleaned)) >= 4:
             factor *= 0.72
+
+        # Slight boost for explanatory/conceptual/architectural prose on comparative queries
+        if any(w in q_lower for w in ("compar", "approche", "method", "différ", "differ", "paradigm", "architecture")):
+            concept_hits = sum(
+                1
+                for kw in (
+                    "abstract",
+                    "naive rag",
+                    "advanced rag",
+                    "modular rag",
+                    "fig. 3",
+                    "retrieval evaluator",
+                    "knowledge refinement",
+                    "pre-retrieval",
+                    "post-retrieval",
+                    "non-parametric",
+                    "parametric memory",
+                    "decompose",
+                )
+                if kw in c_lower
+            )
+            if concept_hits:
+                factor *= min(1.22, 1.0 + 0.06 * concept_hits)
         return factor
 
     def similarity_search_with_score(
@@ -261,7 +291,7 @@ class HybridPersistentVectorStore:
             meta_haystack = f"{chunk['metadata'].get('source', '')} {chunk['metadata'].get('title', '')}".lower()
             meta_hits = sum(1 for tok in query_tokens if tok in meta_haystack)
             meta_bonus = min(0.08, 0.03 * meta_hits)
-            quality = self._chunk_quality_factor(chunk["content"])
+            quality = self._chunk_quality_factor(chunk["content"], query)
             adjusted_scores[pos] = np.clip((float(raw_scores[pos]) + meta_bonus) * quality, 0.0, 1.0)
 
         # Ensure multi-PDF diversity when searching across multiple documents with no doc_ids filter

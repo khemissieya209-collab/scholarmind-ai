@@ -120,8 +120,24 @@ def test_langgraph_multi_agent_pipeline(isolated_settings: Settings) -> None:
     assert len(result["trace"]) >= 5
     assert len(result["comparative_rows"]) >= 1
     assert "## Tableau Comparatif" in result["final_report_md"]
+    assert result["citation_audit"].get("total_inline_citations", 0) >= 1
     pdf_path = Path(result["report_pdf_path"])
     assert pdf_path.exists() and pdf_path.stat().st_size > 1000
+
+    # Prompt asking specifically for imported PDFs must strictly block external arXiv sources even if mode='hybrid'
+    strict_pdf_result = run_research_pipeline(
+        topic="Compare Naive RAG, Advanced RAG et Corrective RAG en utilisant les trois articles PDF importés.",
+        mode="hybrid",
+        preferred_provider="local",
+        thread_id="pytest-thread-pdf-strict",
+        vector_store=store,
+        settings=isolated_settings,
+    )
+    assert strict_pdf_result["effective_mode"] == "pdf_only"
+    assert strict_pdf_result["web_papers"] == []
+    assert len(strict_pdf_result["trace"]) >= 5
+    assert strict_pdf_result["citation_audit"].get("local_sources_only") is True
+    assert strict_pdf_result["citation_audit"].get("all_verified") is True
 
 
 def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:

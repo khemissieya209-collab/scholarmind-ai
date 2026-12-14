@@ -214,6 +214,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "topic": state["topic"],
             "mode": state["mode"],
+            "effective_mode": state.get("effective_mode", state["mode"]),
             "sub_queries": state["sub_queries"],
             "web_papers": state["web_papers"],
             "rag_findings": state["rag_findings"],
@@ -223,6 +224,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "report_pdf_filename": pdf_name,
             "report_pdf_url": f"/api/v1/reports/{pdf_name}" if pdf_name else "",
             "provider_info": state["provider_info"],
+            "citation_audit": state.get("citation_audit", {}),
             "trace": state["trace"],
         }
 

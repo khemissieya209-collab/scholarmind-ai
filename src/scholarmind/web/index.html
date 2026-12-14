@@ -792,14 +792,24 @@
           </div>
         `).join('');
 
+        const chk = data.citation_audit || {};
+        const auditBadge = chk.total_inline_citations
+          ? `<span class="pill ${chk.all_verified ? 'green' : ''}">${chk.all_verified ? '✓' : '⚠'} Citations : ${chk.verified_citations}/${chk.total_inline_citations}</span>`
+          : '';
+        const modeBadge = data.effective_mode === 'pdf_only'
+          ? `<span class="pill cyan">PDF locaux uniquement</span>`
+          : '';
+
         out.innerHTML = `
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
-                <h3>Étapes d'Exécution des Agents</h3>
+                <h3>Étapes d'Exécution des Agents (${(data.trace || []).length} nœuds LangGraph)</h3>
                 <p class="card-sub" style="margin-bottom:0;">Axes analysés : ${esc((data.sub_queries || []).join(' · '))}</p>
               </div>
-              <div style="display:flex; gap:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                ${modeBadge}
+                ${auditBadge}
                 <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText(lastReportMd)">Copier Markdown</button>
                 ${data.report_pdf_url ? `<a class="btn btn-accent btn-sm" href="${esc(safeUrl(data.report_pdf_url))}" target="_blank" rel="noopener noreferrer">Télécharger Rapport PDF</a>` : ''}
               </div>

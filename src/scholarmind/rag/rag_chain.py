@@ -48,12 +48,17 @@ Règles strictes :
 def verify_inline_citations(
     answer_text: str,
     citations: list[SourceCitation],
+    append_fallback_refs: bool = True,
 ) -> tuple[str, dict[str, Any]]:
-    """Verify inline `[Source: file, p.X]` markers against retrieved chunks and flag invalid ones."""
+    """Verify inline citations (`[Source: file, p.X]` and `[PDF Local (file)](p.X)`) against retrieved chunks."""
     valid_pairs = {(c.source.strip(), int(c.page)) for c in citations}
     valid_sources = {c.source.strip() for c in citations}
-    pattern = re.compile(
-        r"\[Source(?:\s+\d+)?\s*:\s*([^,\|\]]+?)\s*(?:,|\|)\s*(?:p\.?|Page)\s*(\d+)[^\]]*\]",
+    source_pattern = re.compile(
+        r"[\[\(]Source(?:\s+\d+)?\s*:\s*([^,\|\)\]]+?)\s*(?:,|\|)\s*(?:p\.?|Page)\s*(\d+)[^\]\)]*[\]\)]",
+        flags=re.IGNORECASE,
+    )
+    md_pdf_pattern = re.compile(
+        r"\[(?:PDF\s+Local\s*\(([^)]+)\)|([^\]\(]+\.pdf))\]\(\s*(?:p\.?|Page)?\s*(\d+)\s*\)",
         flags=re.IGNORECASE,
     )
 
@@ -61,22 +66,28 @@ def verify_inline_citations(
     verified = 0
     invalid: list[str] = []
 
-    def _replace(match: re.Match[str]) -> str:
+    def _check(src: str, page: int) -> str:
         nonlocal total, verified
         total += 1
-        src = match.group(1).strip()
-        page = int(match.group(2))
-        if (src, page) in valid_pairs:
+        clean_src = src.strip()
+        if (clean_src, page) in valid_pairs:
             verified += 1
-            return f"[Source: {src}, p.{page}]"
-        if src in valid_sources:
-            invalid.append(f"{src}, p.{page} (page non récupérée)")
-            return f"[Citation à vérifier: {src}, p.{page}]"
-        invalid.append(f"{src}, p.{page}")
-        return f"[Citation non vérifiée: {src}, p.{page}]"
+            return f"[Source: {clean_src}, p.{page}]"
+        if clean_src in valid_sources:
+            invalid.append(f"{clean_src}, p.{page} (page non récupérée)")
+            return f"[Citation à vérifier: {clean_src}, p.{page}]"
+        invalid.append(f"{clean_src}, p.{page}")
+        return f"[Citation non vérifiée: {clean_src}, p.{page}]"
 
-    cleaned_answer = pattern.sub(_replace, answer_text)
-    if total == 0 and citations:
+    cleaned_answer = md_pdf_pattern.sub(
+        lambda m: _check(m.group(1) or m.group(2), int(m.group(3))),
+        answer_text,
+    )
+    cleaned_answer = source_pattern.sub(
+        lambda m: _check(m.group(1), int(m.group(2))),
+        cleaned_answer,
+    )
+    if total == 0 and citations and append_fallback_refs:
         # Append traceable fallback references so answers never remain uncited
         refs = ", ".join(f"[Source: {c.source}, p.{c.page}]" for c in citations[:3])
         cleaned_answer = f"{cleaned_answer.rstrip()}\n\n**Sources associées :** {refs}"
