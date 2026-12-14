@@ -154,12 +154,6 @@ Ouvrez ensuite votre navigateur sur :
 - **Interface Web principale** : [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - **Documentation API interactive (Swagger UI)** : [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-### Intégration avec n8n (Projet 17)
-1. Lancez **n8n** (`npx n8n` ou via Docker).
-2. Importez le fichier [`n8n/tech_watch_workflow.json`](n8n/tech_watch_workflow.json).
-3. Vérifiez que l'URL du nœud HTTP cible `http://127.0.0.1:8000/api/v1/veille/webhook` (ou `http://host.docker.internal:8000/api/v1/veille/webhook` sous Docker), générez un secret aléatoire pour `N8N_WEBHOOK_SECRET` dans `.env` (ex. `python -c "import secrets; print(secrets.token_urlsafe(32))"`) et renseignez ce même secret dans l'en-tête `x-n8n-secret` (ou `$env.N8N_WEBHOOK_SECRET`) côté n8n, puis configurez vos identifiants SMTP/Gmail dans le nœud **Envoyer Rapport Quotidien (Email)**.
-4. Vous pouvez également tester la veille technologique directement depuis l'onglet **3. Veille Technologique** de l'interface Web.
-
 ### Lancer les Tests Automatisés
 
 ```bash
