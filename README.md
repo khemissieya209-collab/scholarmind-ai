@@ -162,15 +162,7 @@ pytest tests -v
 
 ---
 
-## 4. Captures d'Écran et Vidéo de Démonstration
-
-### Démonstration Vidéo en Direct (Ollama `llama3.2` + `nomic-embed-text`)
-
-![Aperçu animé de la démonstration](docs/demo_preview.gif)
-
-🎬 **[Télécharger / Lire la vidéo complète en haute qualité (`docs/demo_scholarmind_bi.webm`)](docs/demo_scholarmind_bi.webm)** *(1 min 39 s — importation des 3 PDF de Business Intelligence, saisie humaine en direct, RAG avec `5/5` citations vérifiées, synthèse multi-agents LangGraph en corpus local strict avec `10/10` citations vérifiées, veille technologique et export n8n).*
-
----
+## 4. Captures d'Écran de l'Application
 
 ### 4.1 Importation du Corpus PDF (Business Intelligence)
 Sélection et indexation vectorielle des 3 supports PDF avec les embeddings locaux `ollama:nomic-embed-text`.

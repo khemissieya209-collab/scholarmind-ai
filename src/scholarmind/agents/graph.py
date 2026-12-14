@@ -40,6 +40,7 @@ class ResearchState(TypedDict):
     rag_findings: list[dict[str, Any]]
     comparative_rows: list[dict[str, str]]
     critic_feedback: str
+    critic_audit: dict[str, Any]
     needs_refinement: bool
     iteration: int
     max_iterations: int
@@ -213,7 +214,7 @@ def build_research_graph(
                     "title": str(doc.metadata.get("title", source)),
                     "page": page,
                     "score": score,
-                    "excerpt": snippet[:520],
+                    "excerpt": snippet[:780],
                 }
             )
 
@@ -279,6 +280,37 @@ def build_research_graph(
             for f in findings
         ]
 
+    def _invoke_with_citation_repair(
+        llm: Any,
+        system_prompt: str,
+        user_prompt: str,
+        citation_objs: list[SourceCitation],
+    ) -> tuple[str, dict[str, Any]]:
+        """Invoke LLM and perform one targeted self-correction pass if citations are missing or ungrounded."""
+        resp = llm.invoke([SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)])
+        verified_text, audit = verify_inline_citations(
+            str(resp.content),
+            citation_objs,
+            append_fallback_refs=False,
+        )
+        if citation_objs and (audit["total_inline_citations"] == 0 or not audit["all_verified"]):
+            issues = ", ".join(audit["invalid_citations"]) if audit["invalid_citations"] else "aucune citation inline [Source: nom_fichier.pdf, p.X]"
+            tags_preview = ", ".join(f"[Source: {c.source}, p.{c.page}]" for c in citation_objs[:6])
+            repair_prompt = (
+                f"{user_prompt}\n\n"
+                f"⚠️ CORRECTION REQUISE (anomalie détectée : {issues}) :\n"
+                f"Réécris la réponse en plaçant OBLIGATOIREMENT après chaque affirmation factuelle la citation exacte "
+                f"parmi : {tags_preview} (ex: `La clé primaire identifie chaque ligne [Source: doc.pdf, p.1].`). "
+                "Assure-toi que chaque affirmation correspond exactement au contenu de la page citée."
+            )
+            retry_resp = llm.invoke([SystemMessage(content=system_prompt), HumanMessage(content=repair_prompt)])
+            verified_text, audit = verify_inline_citations(
+                str(retry_resp.content),
+                citation_objs,
+                append_fallback_refs=len(citation_objs) > 0,
+            )
+        return verified_text, audit
+
     def comparator_critic_node(state: ResearchState) -> dict[str, Any]:
         effective_mode = state.get("effective_mode") or state.get("mode", "hybrid")
         web_papers = [] if effective_mode == "pdf_only" else state.get("web_papers", [])
@@ -332,25 +364,18 @@ def build_research_graph(
             f"Sources web arXiv :\n{web_context}\n\n"
             "Compare techniquement les approches uniquement à partir des mécanismes décrits dans les extraits "
             "(architecture, étapes d'indexation/recherche/correction, évaluation), sans phrases vagues ni titres inventés, "
-            "et cite exactement `[Source: nom_fichier.pdf, p.X]` après chaque affirmation."
+            "et place OBLIGATOIREMENT la citation `[Source: nom_fichier.pdf, p.X]` à la fin de chaque phrase factuelle."
         )
-        critic_msg = llm.invoke(
-            [
-                SystemMessage(
-                    content=(
-                        "Tu es l'Agent 3 (Comparateur Technique & Vérificateur Critique). "
-                        "Rédige une analyse comparative rigoureuse fondée exclusivement sur les extraits fournis. "
-                        "N'invente aucun titre d'article, n'ajoute aucune source externe non fournie, "
-                        "et copie strictement les citations `[Source: nom_fichier.pdf, p.X]` des extraits pertinents."
-                    )
-                ),
-                HumanMessage(content=prompt),
-            ]
-        )
-        verified_critic, _ = verify_inline_citations(
-            str(critic_msg.content),
+        verified_critic, critic_audit = _invoke_with_citation_repair(
+            llm,
+            (
+                "Tu es l'Agent 3 (Comparateur Technique & Vérificateur Critique). "
+                "Rédige une analyse comparative rigoureuse fondée exclusivement sur les extraits fournis. "
+                "N'invente aucun titre d'article, n'ajoute aucune source externe non fournie, "
+                "et cite strictement `[Source: nom_fichier.pdf, p.X]` après chaque fait (ex: `... [Source: doc.pdf, p.1].`)."
+            ),
+            prompt,
             citation_objs,
-            append_fallback_refs=effective_mode == "pdf_only",
         )
 
         # Conditional refinement if hybrid mode lacks web or RAG evidence on first pass
@@ -364,6 +389,7 @@ def build_research_graph(
             "web_papers": web_papers,
             "comparative_rows": rows,
             "critic_feedback": verified_critic,
+            "critic_audit": critic_audit,
             "needs_refinement": insufficient,
             "trace": [
                 {
@@ -415,39 +441,35 @@ def build_research_graph(
             "Instructions impératives :\n"
             "1. Rédige les sections `## Résumé`, `## Analyse Technique des Approches` (avec mécanismes concrets tirés des extraits), "
             "`## Résultats & Comparaison` et `## Recommandations & Conclusion`.\n"
-            "2. Appuie chaque fait technique par la citation exacte `[Source: nom_fichier.pdf, p.X]` dont provient réellement ce fait.\n"
+            "2. Appuie CHAQUE fait technique par la citation exacte `[Source: nom_fichier.pdf, p.X]` directement dans la phrase "
+            "(ex: `La table de faits est reliée en 1:N aux dimensions [Source: doc.pdf, p.2].`).\n"
             "3. N'ajoute PAS de section Références à la fin (elle est générée automatiquement avec contrôle d'intégrité) "
             "et n'invente ni titres d'articles ni conclusions non démontrées par les extraits."
         )
-        writer_resp = llm.invoke(
-            [
-                SystemMessage(
-                    content=(
-                        "Tu es l'Agent 4 (Rédacteur du Rapport Scientifique Final). "
-                        "Rédige une synthèse académique précise et techniquement détaillée en français, "
-                        "strictement ancrée dans les extraits fournis et sans extrapolation."
-                    )
-                ),
-                HumanMessage(content=synthesis_prompt),
-            ]
-        )
-
-        verified_narrative, writer_audit = verify_inline_citations(
-            str(writer_resp.content),
+        verified_narrative, writer_audit = _invoke_with_citation_repair(
+            llm,
+            (
+                "Tu es l'Agent 4 (Rédacteur du Rapport Scientifique Final). "
+                "Rédige une synthèse académique précise et techniquement détaillée en français, "
+                "strictement ancrée dans les extraits fournis et incluant `[Source: nom_fichier.pdf, p.X]` après chaque fait."
+            ),
+            synthesis_prompt,
             citation_objs,
-            append_fallback_refs=len(citation_objs) > 0,
         )
-        verified_critic, critic_audit = verify_inline_citations(
-            critic_feedback,
-            citation_objs,
-            append_fallback_refs=False,
-        )
-        total_cites = writer_audit["total_inline_citations"] + critic_audit["total_inline_citations"]
-        verified_cites = writer_audit["verified_citations"] + critic_audit["verified_citations"]
-        fallback_added = writer_audit.get("fallback_refs_added", 0)
-        invalid_cites = writer_audit["invalid_citations"] + critic_audit["invalid_citations"]
+        verified_critic = critic_feedback
+        critic_audit = state.get("critic_audit") or {
+            "total_inline_citations": 0,
+            "verified_citations": 0,
+            "fallback_refs_added": 0,
+            "invalid_citations": [],
+            "unsupported_claims": [],
+        }
+        total_cites = writer_audit["total_inline_citations"] + critic_audit.get("total_inline_citations", 0)
+        verified_cites = writer_audit["verified_citations"] + critic_audit.get("verified_citations", 0)
+        fallback_added = writer_audit.get("fallback_refs_added", 0) + critic_audit.get("fallback_refs_added", 0)
+        invalid_cites = writer_audit["invalid_citations"] + critic_audit.get("invalid_citations", [])
         unsupported_claims = writer_audit.get("unsupported_claims", []) + critic_audit.get("unsupported_claims", [])
-        all_verified = total_cites > 0 and verified_cites == total_cites and len(invalid_cites) == 0
+        all_verified = total_cites > 0 and verified_cites == total_cites and len(invalid_cites) == 0 and fallback_added == 0
         combined_audit = {
             "total_inline_citations": total_cites,
             "verified_citations": verified_cites,
@@ -604,6 +626,7 @@ def run_research_pipeline(
         "rag_findings": [],
         "comparative_rows": [],
         "critic_feedback": "",
+        "critic_audit": {},
         "needs_refinement": False,
         "iteration": 0,
         "max_iterations": 2,
