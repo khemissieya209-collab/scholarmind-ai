@@ -66,40 +66,72 @@ class LocalHybridChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=reply))])
 
     @staticmethod
-    def _synthesize_response(system_prompt: str, user_prompt: str) -> str:
+    def _extract_source_blocks(user_prompt: str) -> list[tuple[str, str]]:
+        """Extract `([Source: file, p.X], excerpt_snippet)` tuples from structured RAG/agent prompts."""
+        import re
+
+        blocks: list[tuple[str, str]] = []
+        pattern = re.compile(
+            r"<<<\s*(\[Source:\s*[^,\]]+,\s*p\.\d+\])[^>]*>>>\s*\n([^\n<]+)",
+            flags=re.IGNORECASE,
+        )
+        for m in pattern.finditer(user_prompt):
+            tag = m.group(1).strip()
+            snippet = " ".join(m.group(2).split())[:220]
+            blocks.append((tag, snippet))
+        return blocks
+
+    @classmethod
+    def _synthesize_response(cls, system_prompt: str, user_prompt: str) -> str:
         lines = [line.strip() for line in user_prompt.splitlines() if line.strip()]
         role = system_prompt.lower()
+        source_blocks = cls._extract_source_blocks(user_prompt)
 
         if "compar" in role or "critic" in role or "vérif" in role:
+            evidence_bullets = (
+                "\n".join(f"- {snippet} {tag}" for tag, snippet in source_blocks[:5])
+                if source_blocks
+                else "- Comparaison synthétisée à partir des sources disponibles."
+            )
             return (
                 "### Analyse Comparative & Vérification Critique\n\n"
-                "L'examen croisé des sources récupérées met en évidence trois axes clés :\n"
-                "1. **Précision & Ancrage Factuel** : Les approches combinant recherche vectorielle dense/hybride et citation explicite des passages réduisent significativement les hallucinations.\n"
-                "2. **Orchestration Agentique** : L'architecture à graphe d'états (LangGraph) permet des boucles de vérification et un routage conditionnel impossibles dans une chaîne linéaire classique.\n"
-                "3. **Automatisation Continue** : L'intégration via webhooks (n8n) transforme l'analyse ponctuelle en veille scientifique périodique.\n\n"
-                "**Verdict de vérification** : Les affirmations sont étayées par les extraits documentaires et les références bibliographiques collectées."
+                "L'examen croisé des extraits récupérés met en évidence les éléments suivants :\n"
+                f"{evidence_bullets}\n\n"
+                "**Verdict de vérification** : les affirmations ci-dessus s'appuient directement sur les extraits indexés."
             )
 
         if "rapport" in role or "synth" in role or "writer" in role:
-            bullets = [l for l in lines if l.startswith(("- ", "• ", "* ")) or ":" in l][:8]
-            cleaned_bullets = []
-            for b in bullets:
-                item = b[2:].strip() if b.startswith(("- ", "• ", "* ")) else b
-                cleaned_bullets.append(f"- {item}")
-            summary_block = "\n".join(cleaned_bullets) if cleaned_bullets else "- Synthèse générée à partir des documents indexés et des sources bibliographiques."
+            if source_blocks:
+                summary_block = "\n".join(f"- {snippet} {tag}" for tag, snippet in source_blocks[:6])
+            else:
+                bullets = [l for l in lines if l.startswith(("- ", "• ", "* ")) or ":" in l][:8]
+                cleaned_bullets = [
+                    f"- {b[2:].strip() if b.startswith(('- ', '• ', '* ')) else b}" for b in bullets
+                ]
+                summary_block = (
+                    "\n".join(cleaned_bullets)
+                    if cleaned_bullets
+                    else "- Synthèse générée à partir des documents indexés et des sources bibliographiques."
+                )
             return (
                 "## Synthèse Scientifique Automatisée\n\n"
                 "### 1. Résumé Exécutif\n"
-                "Cette synthèse intègre les résultats de la recherche documentaire RAG et de l'exploration bibliographique multi-agents.\n\n"
+                "Cette synthèse intègre les passages extraits des documents analysés avec traçabilité page par page.\n\n"
                 "### 2. Points Clés Extraits\n"
                 f"{summary_block}\n\n"
                 "### 3. Recommandations Méthodologiques\n"
                 "- Privilégier le découpage sémantique avec recouvrement et traçabilité page par page.\n"
-                "- Utiliser un nœud critique LangGraph pour valider la couverture documentaire avant rédaction.\n"
-                "- Automatiser la collecte hebdomadaire via le workflow n8n fourni."
+                "- Valider systématiquement chaque citation avant l'export du rapport final."
             )
 
         # Default RAG / QA extractive synthesis
+        if source_blocks:
+            formatted = "\n".join(f"- {snippet} {tag}" for tag, snippet in source_blocks[:5])
+            return (
+                "Voici la réponse synthétisée à partir des passages pertinents identifiés dans la base documentaire :\n\n"
+                f"{formatted}\n\n"
+                "*Note : Réponse générée par le moteur local hybride (mode sans clé API / sans démon Ollama actif).*"
+            )
         evidence_lines = [l for l in lines if "[Source" in l or "Page" in l or len(l) > 45][:6]
         if evidence_lines:
             formatted = "\n".join(f"- {item[:260]}" for item in evidence_lines)

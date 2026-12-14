@@ -56,24 +56,17 @@ def _now() -> str:
 
 def _prefers_local_pdfs_only(topic: str) -> bool:
     """Detect whether the prompt explicitly instructs using only imported/local PDF documents."""
-    low = topic.lower()
-    markers = (
-        "pdf import",
-        "articles pdf import",
-        "documents pdf import",
-        "documents import",
-        "articles import",
-        "trois articles",
-        "3 articles",
-        "trois pdf",
-        "3 pdf",
-        "uniquement les pdf",
-        "uniquement pdf",
-        "basée sur les pdf",
-        "basee sur les pdf",
-        "sans sources externes",
+    low = " ".join(topic.lower().split())
+    patterns = (
+        r"\buniquement\s+(?:sur\s+|a\s+partir\s+d(?:es|u)\s+|à\s+partir\s+d(?:es|u)\s+|avec\s+|dans\s+)?(?:les\s+|nos\s+|mes\s+|ces\s+)?(?:pdf|documents?|articles?|fichiers?|corpus)\b",
+        r"\b(?:exclusivement|seulement|strictement)\s+(?:sur\s+|a\s+partir\s+d(?:es|u)\s+|à\s+partir\s+d(?:es|u)\s+|avec\s+|dans\s+)?(?:les\s+|nos\s+|mes\s+|ces\s+)?(?:pdf|documents?|articles?|fichiers?|corpus)\b",
+        r"\b(?:sans|pas\s+d[e']|interdir\w*|exclur\w*|aucun[e]?|ne\s+pas\s+\w+)\s+(?:[\w'àâéèêîôùû]+\s+){0,3}(?:sources?\s+externes?|articles?\s+externes?|web|internet|arxiv)\b",
+        r"\b(?:pdf|articles?|documents?|fichiers?)\s+(?:pdf\s+)?(?:import[ée]s?|locaux|fournis?|charg[ée]s?|t[ée]l[ée]vers[ée]s?)\b",
+        r"\b(?:bas[ée]e?s?\s+sur|a\s+partir\s+d(?:es|u)|à\s+partir\s+d(?:es|u)|en\s+utilisant)\s+(?:uniquement\s+|seulement\s+|exclusivement\s+)?(?:les\s+|nos\s+|mes\s+|ces\s+)?(?:\d+|deux|trois|quatre|cinq)?\s*(?:pdf|articles?\s+pdf|documents?\s+pdf|fichiers?\s+pdf)\b",
+        r"\bcorpus\s+(?:pdf\s+)?local\s*(?:uniquement|strict|seul)?\b",
+        r"\b(?:only\s+(?:from|using)\s+(?:the\s+)?(?:uploaded|imported|local)\s+(?:pdfs?|documents?|papers?)|no\s+external\s+(?:sources|papers)|local\s+pdfs?\s+only)\b",
     )
-    return any(m in low for m in markers)
+    return any(re.search(pat, low, flags=re.IGNORECASE) for pat in patterns)
 
 
 def _extract_sub_queries(topic: str) -> list[str]:
@@ -451,13 +444,19 @@ def build_research_graph(
         )
         total_cites = writer_audit["total_inline_citations"] + critic_audit["total_inline_citations"]
         verified_cites = writer_audit["verified_citations"] + critic_audit["verified_citations"]
+        fallback_added = writer_audit.get("fallback_refs_added", 0)
         invalid_cites = writer_audit["invalid_citations"] + critic_audit["invalid_citations"]
+        unsupported_claims = writer_audit.get("unsupported_claims", []) + critic_audit.get("unsupported_claims", [])
+        all_verified = total_cites > 0 and verified_cites == total_cites and len(invalid_cites) == 0
         combined_audit = {
             "total_inline_citations": total_cites,
             "verified_citations": verified_cites,
+            "fallback_refs_added": fallback_added,
             "invalid_citations": invalid_cites,
-            "all_verified": total_cites > 0 and len(invalid_cites) == 0,
+            "unsupported_claims": unsupported_claims,
+            "all_verified": all_verified,
             "local_sources_only": len(web_papers) == 0,
+            "pdf_export_blocked": not all_verified or len(invalid_cites) > 0,
         }
 
         # Build rich structured Markdown report combining verified narrative + comparative table + verified references
@@ -488,10 +487,22 @@ def build_research_graph(
             )
 
         scope_label = "Corpus PDF Local Strict" if effective_mode == "pdf_only" else "Hybride (PDF + arXiv)"
+        export_blocked = combined_audit["pdf_export_blocked"]
+        integrity_line = (
+            f"> **Contrôle d'intégrité des citations :** `{verified_cites}/{total_cites}` citations LLM vérifiées"
+            + (f" *(+{fallback_added} référence(s) de secours auto-ajoutée(s) non comptées comme vérifiées)*" if fallback_added else "")
+        )
+        block_banner = (
+            "\n> **Export PDF bloqué :** des citations invalides, non étayées ou manquantes ont été détectées "
+            f"({len(invalid_cites)} anomalie(s)).\n"
+            if export_blocked
+            else ""
+        )
         report_md = (
             f"# Rapport de Recherche Multi-Agents : {topic}\n\n"
             f"> Généré automatiquement par **ScholarMind AI** (LangGraph + RAG) — Mode : `{scope_label}` — Moteur : `{status.model_name}`\n\n"
-            f"> **Contrôle d'intégrité des citations :** `{verified_cites}/{total_cites}` citations vérifiées sur les extraits récupérés\n\n"
+            f"{integrity_line}\n"
+            f"{block_banner}\n"
             f"{verified_narrative}\n\n"
             "## Tableau Comparatif des Travaux Analysés\n\n"
             + "\n".join(table_lines)
@@ -500,6 +511,24 @@ def build_research_graph(
             + "## Références & Sources Traçables\n\n"
             + ("\n".join(refs_lines) if refs_lines else "- Aucune référence disponible.")
         )
+
+        if export_blocked:
+            return {
+                "final_report_md": report_md,
+                "report_pdf_path": "",
+                "citation_audit": combined_audit,
+                "trace": [
+                    {
+                        "agent": "Agent 4 — Rédacteur du Rapport Final",
+                        "status": "blocked",
+                        "summary": (
+                            f"Export PDF bloqué : {verified_cites}/{total_cites} citations vérifiées, "
+                            f"{len(invalid_cites)} invalide(s)/non étayée(s), fallback={fallback_added}."
+                        ),
+                        "timestamp": _now(),
+                    }
+                ],
+            }
 
         slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", topic.lower()).strip("_")[:40] or "rapport"
         pdf_path = cfg.reports_path / f"rapport_{slug}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"

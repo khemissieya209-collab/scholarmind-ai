@@ -729,9 +729,15 @@
           return;
         }
         const chk = data.citation_check || {};
-        const badgeHtml = chk.total_inline_citations
+        const badgeHtml = (chk.total_inline_citations || chk.fallback_refs_added)
           ? `<div style="margin-top:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span class="pill ${chk.all_verified ? 'green' : ''}">${chk.all_verified ? '✓' : '⚠'} Citations vérifiées : ${chk.verified_citations}/${chk.total_inline_citations}</span>
+              <span class="pill ${chk.all_verified ? 'green' : ''}">${
+                chk.all_verified
+                  ? `✓ Citations vérifiées : ${chk.verified_citations}/${chk.total_inline_citations}`
+                  : chk.fallback_refs_added
+                    ? `⚠ Sources auto-ajoutées : ${chk.fallback_refs_added} (non citées par le LLM)`
+                    : `⚠ Citations vérifiées : ${chk.verified_citations}/${chk.total_inline_citations}`
+              }</span>
             </div>`
           : '';
         const citationsHtml = (data.citations || []).map(c => `
@@ -793,8 +799,12 @@
         `).join('');
 
         const chk = data.citation_audit || {};
-        const auditBadge = chk.total_inline_citations
-          ? `<span class="pill ${chk.all_verified ? 'green' : ''}">${chk.all_verified ? '✓' : '⚠'} Citations : ${chk.verified_citations}/${chk.total_inline_citations}</span>`
+        const auditBadge = (chk.total_inline_citations || chk.pdf_export_blocked)
+          ? `<span class="pill ${chk.all_verified ? 'green' : ''}">${
+              chk.all_verified
+                ? `✓ Citations : ${chk.verified_citations}/${chk.total_inline_citations}`
+                : `⚠ Export PDF bloqué (${chk.verified_citations || 0}/${chk.total_inline_citations || 0} valides)`
+            }</span>`
           : '';
         const modeBadge = data.effective_mode === 'pdf_only'
           ? `<span class="pill cyan">PDF locaux uniquement</span>`

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from scholarmind.agents.graph import get_graph_mermaid, run_research_pipeline
+from scholarmind.agents.graph import _prefers_local_pdfs_only, get_graph_mermaid, run_research_pipeline
 from scholarmind.api.server import create_app
 from scholarmind.config import Settings
 from scholarmind.rag.pdf_loader import load_and_chunk_pdf
@@ -89,15 +89,37 @@ def test_rag_answer_with_citations(isolated_settings: Settings) -> None:
     assert ans.citation_check.get("all_verified") is True
     assert ans.provider is not None and ans.provider.mode == "local"
 
-    # Inline citation verifier must flag hallucinated page numbers
+    # Inline citation verifier must flag hallucinated page numbers AND ungrounded claims
+    real_excerpt = "Retrieval-Augmented Generation combines parametric seq2seq memory with dense Wikipedia index."
     checked_text, audit = verify_inline_citations(
-        "Affirmation [Source: a.pdf, p.2] et erreur [Source: a.pdf, p.99].",
-        [SourceCitation(source="a.pdf", title="A", page=2, score=0.9, excerpt="...")],
+        "La mémoire paramétrique seq2seq est combinée à un index dense [Source: a.pdf, p.2] et erreur [Source: a.pdf, p.99].",
+        [SourceCitation(source="a.pdf", title="A", page=2, score=0.9, excerpt=real_excerpt)],
     )
     assert "[Source: a.pdf, p.2]" in checked_text
     assert "[Citation à vérifier: a.pdf, p.99]" in checked_text
     assert audit["verified_citations"] == 1
     assert audit["all_verified"] is False
+
+    # Claim completely unrelated to the cited excerpt must be flagged as unsupported
+    unsupported_txt, unsupported_audit = verify_inline_citations(
+        "Les batteries au lithium atteignent 98.5% d'autonomie électrique [Source: a.pdf, p.2].",
+        [SourceCitation(source="a.pdf", title="A", page=2, score=0.9, excerpt=real_excerpt)],
+    )
+    assert "[Citation non étayée: a.pdf, p.2]" in unsupported_txt
+    assert len(unsupported_audit["unsupported_claims"]) == 1
+    assert unsupported_audit["all_verified"] is False
+
+    # Fallback references appended automatically must never count as LLM-verified citations
+    fb_txt, fb_audit = verify_inline_citations(
+        "Réponse sans aucune citation générée par le modèle.",
+        [SourceCitation(source="a.pdf", title="A", page=2, score=0.9, excerpt=real_excerpt)],
+        append_fallback_refs=True,
+    )
+    assert "ajout automatique" in fb_txt
+    assert fb_audit["total_inline_citations"] == 0
+    assert fb_audit["verified_citations"] == 0
+    assert fb_audit["fallback_refs_added"] == 1
+    assert fb_audit["all_verified"] is False
 
 
 def test_langgraph_multi_agent_pipeline(isolated_settings: Settings) -> None:
@@ -138,6 +160,62 @@ def test_langgraph_multi_agent_pipeline(isolated_settings: Settings) -> None:
     assert len(strict_pdf_result["trace"]) >= 5
     assert strict_pdf_result["citation_audit"].get("local_sources_only") is True
     assert strict_pdf_result["citation_audit"].get("all_verified") is True
+
+    # Diverse phrasings for strict local PDF detection
+    assert _prefers_local_pdfs_only("Analyse basée uniquement sur les documents fournis.") is True
+    assert _prefers_local_pdfs_only("Compare les méthodes sans chercher sur arXiv ni sur le Web.") is True
+    assert _prefers_local_pdfs_only("Synthèse exclusivement à partir de nos fichiers chargés.") is True
+    assert _prefers_local_pdfs_only("Use local PDFs only with no external sources.") is True
+    assert _prefers_local_pdfs_only("Hybrid RAG and LangGraph Multi-Agent Systems") is False
+
+
+def test_report_writer_blocks_pdf_export_on_invalid_citations(
+    isolated_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from scholarmind.llm.provider import ProviderStatus
+
+    class BadCitationChatModel(BaseChatModel):
+        @property
+        def _llm_type(self) -> str:
+            return "bad-citation-test"
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            return ChatResult(
+                generations=[
+                    ChatGeneration(
+                        message=AIMessage(
+                            content="Affirmation non sourcée correctement [Source: hallucinated_paper.pdf, p.99]."
+                        )
+                    )
+                ]
+            )
+
+    store = HybridPersistentVectorStore(isolated_settings.vector_path, settings=isolated_settings)
+    for pdf in sorted(isolated_settings.sample_papers_path.glob("*.pdf")):
+        store.ingest_pdf(pdf)
+
+    monkeypatch.setattr(
+        "scholarmind.agents.graph.get_chat_model",
+        lambda **kwargs: (BadCitationChatModel(), ProviderStatus("local", "bad-citation-test", True, "test")),
+    )
+
+    blocked_result = run_research_pipeline(
+        topic="Analyse basée uniquement sur les PDF chargés",
+        mode="pdf_only",
+        preferred_provider="local",
+        thread_id="pytest-thread-blocked",
+        vector_store=store,
+        settings=isolated_settings,
+    )
+    assert blocked_result["report_pdf_path"] == ""
+    assert blocked_result["citation_audit"]["pdf_export_blocked"] is True
+    assert blocked_result["citation_audit"]["all_verified"] is False
+    assert len(blocked_result["citation_audit"]["invalid_citations"]) >= 1
+    assert blocked_result["trace"][-1]["status"] == "blocked"
 
 
 def test_fastapi_endpoints_and_n8n_webhook(isolated_settings: Settings) -> None:
